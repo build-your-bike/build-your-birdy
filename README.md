@@ -2,23 +2,25 @@
 
 An interactive web configurator for building your own Birdy folding bike. Pick a model, frame colour, wheelset and accessories, and see the bike update in real time — with a running price and weight total.
 
+**Live:** https://birdy.bike
+
 ![Build Your Birdy](preview.png)
 
 ## Features
 
-- **Live preview** — the bike updates instantly as you change options, with markers showing where each upgrade part goes
-- **Two views** — traced SVG illustration or real photo, both recolourable
-- **Frame colour picker** — mask-based recolouring with a multiply-blended shading layer, so the frame keeps its highlights and shadows in every colour
+- **Photo-first live preview** — the 2000×2000 transparent studio photo is recoloured with a duotone / luminance curve, so the frame keeps its highlights, shadows and decals
+- **Optional traced illustration** — the vtracer SVG view is still available; its 1.5MB assets are lazy-loaded only when you switch to it
+- **Frame colour picker** — six colours, including Pearl White, all rendered with the same luminance mapping
 - **Models, wheelsets, parts and accessories** — each with price and weight, summed in a configuration summary
 - **Random build** — one click generates a random configuration
-- **Download PNG** — export a picture of your build
+- **Download PNG** — export a 2000×2000 picture of your build
 - **Copy configuration** — copy the full parts list as text
 - **Responsive** — works on phones and desktops, with dark mode and reduced-motion support
 - **No build step** — plain HTML/CSS/JavaScript, no dependencies, no backend
 
 ## Quick start
 
-Serve the folder with any static file server (opening `index.html` via `file://` works for browsing, but PNG download needs `http://`):
+Serve the folder with any static file server (opening `index.html` via `file://` works for browsing, but PNG download needs `http://` or `https://`):
 
 ```bash
 python3 -m http.server 8000
@@ -27,33 +29,48 @@ python3 -m http.server 8000
 
 ## Deploying
 
-It is a static site, so it can be hosted anywhere:
+The site is live on **Cloudflare Pages** at https://birdy.bike, connected to this repository. Pushing to `main` triggers a production deploy.
 
-- **Cloudflare Pages** — `npx wrangler pages deploy . --project-name=build-your-birdy`, or upload the folder in the dashboard under **Workers & Pages → Create → Pages → Upload assets**. The included `_headers` file sets security headers and long-lived caching for the image assets.
-- **GitHub Pages** — push this repository and enable Pages in the repository settings. Note that GitHub Pages ignores `_headers`.
+For a manual deploy:
+
+- **Cloudflare Pages** — upload this folder in the dashboard under **Workers & Pages → Create → Pages → Upload assets**, or run `npx wrangler pages deploy . --project-name=build-your-birdy`
+- **GitHub Pages** — enable Pages in the repository settings; note that GitHub Pages ignores `_headers`
+
+`_headers` sets security headers and long-lived caching for the image assets.
 
 ## Project structure
 
 ```
-index.html        the whole app: markup, styles and logic
-traced.opt.svg    bike illustration traced from a photo with vtracer
-bikePhoto.webp    real photo of the bike
-frame-mask.png    frame mask used for recolouring
-frame-shade.png   shading layer blended over the recoloured frame
-_headers          Cloudflare Pages security and caching headers
-robots.txt
+index.html           the whole app: markup, styles and logic
+bikePhoto.webp       transparent 2000×2000 studio photo
+frame-mask.png       frame mask used for duotone recolouring
+traced.opt.svg       optional vtracer illustration (lazy-loaded)
+frame-shade.png      shading layer for the traced view (lazy-loaded)
+og.png               1200×630 social sharing image
+favicon.ico          favicon
+favicon.png          32×32 favicon
+apple-touch-icon.png 180×180 touch icon
+_headers             Cloudflare Pages security and caching headers
+robots.txt           currently noindex (BETA)
+preview.png          README screenshot
+LICENSE              MIT (code only)
+NOTICE.md            image assets and trademark notice
 ```
 
 ## How it works
 
-- The illustration was traced from a photo with [vtracer](https://github.com/visioncortex/vtracer) (colour spline mode, 16 colours)
-- Frame recolouring overlays a mask-shaped colour layer plus `frame-shade.png` in multiply blend mode, since the traced frame colour is spread across many similar fills and cannot be changed by editing a single `fill`
-- The photo view recolours the same way, using an SVG mask and duotone filter
-- The only external request is Google Fonts; offline, the page falls back to system fonts
+- The default view uses the original transparent photo. A frame mask + SVG `feComponentTransfer` duotone curve recolours the frame in real time; `Pearl White` works because the shading is derived from the photo's luminance, not a multiply tint.
+- The optional traced view uses a vector frame silhouette plus `frame-shade.png` in multiply blend mode. Its assets are fetched only when the view is first opened.
+- The PNG export uses the same luminance LUT on a canvas, so the downloaded image matches the screen.
+- The only external request is Google Fonts; offline, the page falls back to system fonts.
 
 ## Customising
 
-Models, colours, parts, prices and weights are plain JavaScript data objects near the top of the `<script>` block in `index.html` — edit them to match your own catalogue. To use a different bike, replace the image assets with your own illustration, photo, frame mask and shading layer.
+Models, colours, parts, prices and weights are plain JavaScript data objects near the top of the `<script>` block in `index.html` — edit them to match your own catalogue. To use a different bike, replace the photo, frame mask and (optionally) traced assets.
+
+## SEO / metadata
+
+`index.html` includes a canonical URL (`https://birdy.bike/`), description, Open Graph and Twitter card metadata pointing at `og.png`. `robots.txt` is intentionally `Disallow: /` while the site is in BETA; remove that line when it is ready to be indexed.
 
 ## License
 
