@@ -12,10 +12,11 @@ An interactive web configurator for building your own Birdy folding bike. Pick a
 - **Photo-first live preview** — the 2000×2000 transparent studio photo is recoloured with a duotone / luminance curve, so the frame keeps its highlights, shadows and decals
 - **Optional traced illustration** — the vtracer SVG view is still available; its 1.5MB assets are lazy-loaded only when you switch to it
 - **Frame colour picker** — six colours, including Pearl White, all rendered with the same luminance mapping
-- **Models, wheelsets, parts and accessories** — each with price and weight, summed in a configuration summary
+- **Models, wheelsets, parts and accessories** — each with price and weight, summed in a configuration summary with per-item weight breakdown
+- **Shareable URL state** — builds sync to URL query parameters (`?model=...&color=...`) so configurations survive reloads and can be shared
 - **Random build** — one click generates a random configuration
 - **Download PNG** — export a 2000×2000 picture of your build
-- **Copy configuration** — copy the full parts list as text
+- **Copy configuration** — copy the full parts list with weights and shareable link as text
 - **Responsive** — works on phones and desktops, with dark mode and reduced-motion support
 - **No build step** — plain HTML/CSS/JavaScript, no dependencies, no backend
 
@@ -52,7 +53,7 @@ favicon.ico          favicon
 favicon.png          32×32 favicon
 apple-touch-icon.png 180×180 touch icon
 _headers             Cloudflare Pages security and caching headers
-robots.txt           currently noindex (BETA)
+robots.txt           crawler policy (currently Allow: /)
 preview.png          README screenshot
 LICENSE              MIT (code only)
 NOTICE.md            image assets and trademark notice
@@ -71,7 +72,7 @@ Models, colours, parts, prices and weights are plain JavaScript data objects nea
 
 ## SEO / metadata
 
-`index.html` includes a canonical URL (`https://birdy.bike/`), description, Open Graph and Twitter card metadata pointing at `og.png`. `robots.txt` is intentionally `Disallow: /` while the site is in BETA; remove that line when it is ready to be indexed.
+`index.html` includes a canonical URL (`https://birdy.bike/`), description, Open Graph and Twitter card metadata pointing at `og.png`. `robots.txt` currently allows indexing (`Allow: /`).
 
 ## License
 
