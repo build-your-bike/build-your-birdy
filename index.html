@@ -234,6 +234,8 @@
 
 .frame-layer,.photo-frame-layer{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
       .top-legal { margin: 10px 0 0; font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.08em; color: var(--muted); }
+      .top-legal a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+      .footer-gh { display: inline-block; margin-top: 12px; font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.04em; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
       .site-footer { border-top: 1px solid var(--line); background: var(--panel); margin-top: 28px; padding-bottom: 96px; }
       .footer-in { max-width: 1240px; margin: 0 auto; padding: 26px 16px 6px; display: grid; grid-template-columns: minmax(150px, 0.7fr) minmax(0, 2fr); gap: 28px; }
       .footer-brand { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; color: var(--ink); }
@@ -256,7 +258,7 @@
       <header class="top">
         <h1>Build Your Birdy<span class="zh">線上組車</span><span class="v2-tag">BETA</span></h1>
         <p>主圖預設用透明底原相：車架以 duotone / luminance 換色，保留相片紋理同高光；另有描圖版 SVG 可切換。輪組同配件以覆蓋層貼返上圖，價錢重量即時計。</p>
-        <p class="top-legal">© 2026 birdy.bike · Independent fan project · 非官方網站</p>
+        <p class="top-legal">© 2026 birdy.bike · Independent fan project · 非官方網站 · <a class="gh-link" href="https://github.com/build-your-bike/build-your-birdy" target="_blank" rel="noopener">GitHub ↗</a></p>
       </header>
 
       <div class="layout">
@@ -351,7 +353,7 @@
 
     <footer class="site-footer" id="copyright">
       <div class="footer-in">
-        <div class="footer-brand">BIRDY / BUILD LAB<span>Independent configurator · 2026</span></div>
+        <div class="footer-brand">BIRDY / BUILD LAB<span>Independent configurator · 2026</span><a class="footer-gh" href="https://github.com/build-your-bike/build-your-birdy" target="_blank" rel="noopener">Source on GitHub ↗</a></div>
         <div class="footer-legal">
           <p><b>© 2026 birdy.bike. All rights reserved.</b> 網站內容、設計及車輛圖像版權所有。</p>
           <p>網站程式碼以 <a href="https://github.com/build-your-bike/build-your-birdy/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a> 授權；車輛相片、描圖、品牌素材及衍生圖像不在 MIT 授權範圍內，未經書面授權不得轉載、重製、改作或用於商業用途。</p>

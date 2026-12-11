@@ -2,7 +2,8 @@
 
 An interactive web configurator for building your own Birdy folding bike. Pick a model, frame colour, wheelset and accessories, and see the bike update in real time — with a running price and weight total.
 
-**Live:** https://birdy.bike
+**Live:** https://birdy.bike  
+**Source:** https://github.com/build-your-bike/build-your-birdy
 
 ![Build Your Birdy](preview.png)
 
