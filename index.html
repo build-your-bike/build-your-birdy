@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Build Your Birdy — 線上組車</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,500;0,700;0,800;1,800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #f2f0eb;
+        --panel: #ffffff;
+        --panel-2: #e9e6de;
+        --ink: #1d2126;
+        --muted: #5d6570;
+        --line: #d9d4c8;
+        --accent: #d9480f;
+        --accent-soft: #fdeee6;
+        --accent-ink: #ffffff;
+        --ok: #2b7a3d;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #131519;
+          --panel: #1d2025;
+          --panel-2: #26292f;
+          --ink: #eceef1;
+          --muted: #9aa3ad;
+          --line: #33373e;
+          --accent: #f06423;
+          --accent-soft: #3a2417;
+          --accent-ink: #ffffff;
+          --ok: #6fce85;
+        }
+      }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Archivo", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      button { font-family: inherit; cursor: pointer; }
+      .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 120px; }
+
+      header.top { padding: 10px 2px 18px; }
+      header.top h1 {
+        margin: 0;
+        font-size: clamp(28px, 4.5vw, 42px);
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        line-height: 1.05;
+      }
+      header.top h1 .zh { font-size: 0.52em; font-weight: 700; color: var(--accent); margin-left: 10px; letter-spacing: 0.04em; }
+      header.top p { margin: 8px 0 0; color: var(--muted); font-size: 15px; max-width: 560px; line-height: 1.55; }
+
+      .layout { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 22px; align-items: start; }
+      @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+      /* ---------- stage: real photo + frame mask + overlays ---------- */
+      .stage-col { position: sticky; top: 14px; }
+      @media (max-width: 900px) {
+        .stage-col { position: static; }
+        header.top { padding-bottom: 10px; }
+        header.top p { display: none; }
+      }
+      @media (max-width: 560px) {
+        .summary-in { padding: 8px 12px; gap: 10px; flex-wrap: nowrap; }
+        .sum-item .lab { display: none; }
+        .sum-item .val { font-size: 17px; white-space: nowrap; }
+        .sum-item:nth-child(3) { display: none; }
+        .summary .btn { min-height: 40px; padding: 8px 12px; font-size: 13px; white-space: nowrap; }
+      }
+      .stage {
+        background: #f4f3ee;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .bike-wrap { position: relative; line-height: 0; }
+      .bike-wrap img { display: block; width: 100%; height: auto; }
+      .view { position: relative; overflow: hidden; }
+      .view[hidden] { display: none; }
+      
+      /* traced view: the mask is the 2000x2000 photo mask; the traced
+         SVG is the full photo width cropped at (14,300) and scaled
+         x0.6 to 1200x845, so in traced coordinates the mask displays
+         at 1200x1200, offset by (-8.4,-180). The tint div itself is
+         sized/offset to that 1200x1200 box (exact values set from
+         JS TR constants) and the mask fills it 100%x100%. */
+      
+      .view-toggle { display: flex; gap: 8px; margin-bottom: 12px; }
+      .view-toggle .btn[aria-pressed="true"] {
+        background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
+      }
+      .view-toggle .btn[aria-pressed="true"]:hover { color: var(--accent-ink); }
+      .bike-wrap svg {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        display: block; pointer-events: none;
+      }
+      .photo-cap {
+        padding: 10px 14px; font-size: 13px; line-height: 1.55; color: #4a4f45;
+        background: #f4f3ee; border-top: 1px solid #e0ded4;
+      }
+      .stage-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .chip {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+        padding: 7px 13px; font-size: 13px; font-weight: 500; color: var(--ink);
+      }
+      .chip b { color: var(--accent); font-weight: 700; }
+      .stage-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .btn {
+        min-height: 40px; padding: 9px 16px; border-radius: 10px;
+        border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+        font-size: 14px; font-weight: 600;
+      }
+      .btn:hover { border-color: var(--accent); color: var(--accent); }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn.primary:hover { color: var(--accent-ink); filter: brightness(1.08); }
+
+      /* ---------- config panel ---------- */
+      .panel section {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+        padding: 18px; margin-bottom: 16px;
+      }
+      .panel h2 {
+        margin: 0 0 4px; font-size: 16px; font-weight: 700;
+        display: flex; align-items: center; gap: 9px;
+      }
+      .panel h2 .num {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 24px; height: 24px; border-radius: 7px; flex: none;
+        background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 800;
+      }
+      .panel .hint { margin: 0 0 14px 33px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+      .opt-grid { display: grid; gap: 9px; }
+      .opt-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+      @media (max-width: 560px) { .opt-grid.cols-3 { grid-template-columns: 1fr; } }
+      .opt {
+        text-align: left; width: 100%; min-height: 44px;
+        background: var(--panel-2); border: 2px solid transparent; border-radius: 11px;
+        padding: 11px 13px; color: var(--ink);
+        display: flex; flex-direction: column; gap: 3px;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .opt:hover { border-color: var(--muted); }
+      .opt[aria-pressed="true"], .opt[aria-checked="true"] {
+        border-color: var(--accent); background: var(--accent-soft);
+      }
+      .opt .name { font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+      .opt .name .price { font-size: 13px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+      .opt .desc { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+      .opt .meta { font-size: 12px; color: var(--muted); }
+      .opt .meta b { color: var(--ink); font-weight: 600; }
+
+      .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+      .swatch {
+        width: 46px; height: 46px; border-radius: 50%; border: 3px solid var(--panel);
+        box-shadow: 0 0 0 1px var(--line); padding: 0; flex: none;
+      }
+      .swatch[aria-checked="true"] { box-shadow: 0 0 0 3px var(--accent); }
+      .swatch-name { margin-top: 10px; font-size: 14px; font-weight: 600; }
+      .swatch-name span { color: var(--muted); font-weight: 400; font-size: 13px; }
+
+      /* ---------- summary bar ---------- */
+      .summary {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+        background: var(--panel); border-top: 1px solid var(--line);
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.10);
+      }
+      .summary-in {
+        max-width: 1240px; margin: 0 auto; padding: 12px 16px;
+        display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+      }
+      .sum-item { display: flex; flex-direction: column; }
+      .sum-item .lab { font-size: 11.5px; color: var(--muted); font-weight: 500; letter-spacing: 0.06em; }
+      .sum-item .val { font-size: 21px; font-weight: 800; line-height: 1.15; }
+      .sum-item .val small { font-size: 12px; font-weight: 600; color: var(--muted); }
+      .summary .spacer { flex: 1; }
+      .summary .btn { min-height: 44px; }
+
+      /* ---------- build sheet ---------- */
+      .sheet {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+        padding: 18px; margin-top: 16px;
+      }
+      .sheet h2 { margin: 0 0 10px; font-size: 16px; font-weight: 700; }
+      .sheet ul { margin: 0; padding: 0; list-style: none; }
+      .sheet li {
+        display: flex; justify-content: space-between; gap: 12px;
+        padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14px;
+      }
+      .sheet li:last-child { border-bottom: none; }
+      .sheet li .cat { color: var(--muted); font-size: 12px; display: block; }
+      .sheet li .p { font-weight: 700; white-space: nowrap; }
+      .sheet .note { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+
+      .toast {
+        position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%) translateY(16px);
+        background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px;
+        font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease; z-index: 30;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .toast, .opt { transition: none; }
+      }
+    #viewTraced{--frame-color:#b3272d}
+
+.frame-layer,.photo-frame-layer{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.v2-tag{display:inline-block;margin-left:12px;padding:5px 8px;border-radius:999px;background:var(--accent);color:#fff;font-family:var(--mono);font-size:9px;font-weight:700;line-height:1;letter-spacing:.14em;vertical-align:middle;transform:translateY(-6px)}
+</style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <h1>Build Your Birdy<span class="zh">線上組車</span><span class="v2-tag">V3 · PHOTO</span></h1>
+        <p>主圖預設用透明底原相：車架以 duotone / luminance 換色，保留相片紋理同高光；另有描圖版 SVG 可切換。輪組同配件以覆蓋層貼返上圖，價錢重量即時計。</p>
+      </header>
+
+      <div class="layout">
+        <div class="stage-col">
+          <div class="view-toggle" role="group" aria-label="主圖檢視切換">
+            <button class="btn" id="btnViewTraced" type="button" aria-pressed="false">描圖版 SVG</button>
+            <button class="btn" id="btnViewPhoto" type="button" aria-pressed="true">實物圖</button>
+          </div>
+          <div class="stage" id="stage" aria-label="Birdy 描圖版或實物圖，連車架遮罩與配件覆蓋層">
+            <div class="bike-wrap" id="bikeWrap">
+              <div class="view" id="viewTraced" hidden>
+                <img id="tracedImg" src="traced.opt.svg" alt="Birdy Touring 描圖版 SVG：由實物側面圖按色描出嘅向量圖，淺灰色一體式主樑車架、黑色座管與鵝頸把立、Schwalbe Big Apple 胎、大盤、鏈條同 birdy 字樣齊全" />
+                <svg class="frame-layer" viewBox="0 0 1200 845" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs><clipPath id="frameClip" clipPathUnits="userSpaceOnUse"><path d="M 886.80 331.80 C 887.00 331.74 888.08 330.94 888.60 331.20 C 889.12 331.46 890.88 331.80 891.60 334.20 C 892.32 336.60 894.09 351.25 895.20 353.40 C 896.30 355.54 900.63 353.61 901.80 354.00 C 902.97 354.39 905.54 355.25 906.00 357.00 C 906.46 358.75 905.48 368.51 906.00 370.20 C 906.52 371.89 909.50 370.13 910.80 372.60 C 912.10 375.07 916.50 390.73 918.00 393.00 C 919.50 395.27 923.75 393.14 924.60 393.60 C 925.44 394.05 925.02 396.68 925.80 397.20 C 926.58 397.72 930.95 397.94 931.80 398.40 C 932.64 398.85 934.05 399.90 933.60 401.40 C 933.14 402.89 928.12 409.34 927.60 412.20 C 927.08 415.06 929.97 425.33 928.80 427.80 C 927.63 430.27 918.10 432.53 916.80 435.00 C 915.50 437.47 917.19 448.00 916.80 450.60 C 916.41 453.20 913.85 455.49 913.20 459.00 C 912.55 462.51 911.45 479.75 910.80 483.00 C 910.15 486.25 907.85 486.66 907.20 489.00 C 906.55 491.34 904.93 502.13 904.80 504.60 C 904.67 507.07 906.13 509.85 906.00 511.80 C 905.87 513.75 904.25 520.78 903.60 522.60 C 902.95 524.42 900.65 526.00 900.00 528.60 C 899.35 531.20 898.25 543.61 897.60 546.60 C 896.95 549.59 894.39 554.12 894.00 556.20 C 893.61 558.28 894.26 564.37 894.00 565.80 C 893.74 567.23 892.12 567.71 891.60 569.40 C 891.08 571.09 889.46 579.32 889.20 581.40 C 888.94 583.48 888.94 587.43 889.20 588.60 C 889.46 589.77 891.80 591.74 891.60 592.20 C 891.40 592.65 888.05 592.15 887.40 592.80 C 886.75 593.45 885.80 596.96 885.60 598.20 C 885.40 599.43 885.14 603.48 885.60 604.20 C 886.06 604.91 889.28 604.54 889.80 604.80 C 890.32 605.06 890.92 606.34 890.40 606.60 C 889.88 606.86 885.78 606.81 885.00 607.20 C 884.22 607.59 883.46 608.51 883.20 610.20 C 882.94 611.89 881.88 621.43 882.60 622.80 C 883.32 624.16 888.63 623.19 889.80 622.80 C 890.97 622.41 891.45 620.11 893.40 619.20 C 895.35 618.29 906.43 613.94 907.80 614.40 C 909.16 614.86 905.74 622.23 906.00 623.40 C 906.26 624.57 908.83 625.00 910.20 625.20 C 911.56 625.39 916.78 625.59 918.60 625.20 C 920.42 624.81 924.53 621.86 927.00 621.60 C 929.47 621.34 939.06 623.06 941.40 622.80 C 943.74 622.54 947.17 619.59 948.60 619.20 C 950.03 618.81 953.75 620.04 954.60 619.20 C 955.44 618.35 955.42 612.63 956.40 611.40 C 957.38 610.16 962.56 608.71 963.60 607.80 C 964.64 606.89 965.87 605.08 966.00 603.00 C 966.13 600.92 965.64 590.23 964.80 588.60 C 963.95 586.98 958.98 588.39 958.20 588.00 C 957.42 587.61 958.05 585.59 957.60 585.00 C 957.14 584.41 953.74 586.76 954.00 582.60 C 954.26 578.44 959.09 551.67 960.00 546.60 C 960.91 541.53 961.88 537.23 962.40 535.80 C 962.92 534.37 964.54 534.83 964.80 533.40 C 965.06 531.97 964.54 524.55 964.80 522.60 C 965.06 520.65 966.35 516.25 967.20 515.40 C 968.04 514.55 971.75 515.25 972.60 514.80 C 973.44 514.34 974.35 511.59 975.00 511.20 C 975.65 510.81 977.88 511.78 978.60 511.20 C 979.31 510.62 981.27 507.29 981.60 505.80 C 981.92 504.30 982.05 498.38 981.60 497.40 C 981.14 496.42 977.92 497.06 977.40 496.80 C 976.88 496.54 975.82 495.45 976.80 495.00 C 977.77 494.55 985.49 493.90 986.40 492.60 C 987.31 491.30 984.94 484.95 985.20 483.00 C 985.46 481.05 988.41 477.07 988.80 474.60 C 989.19 472.13 989.64 461.69 988.80 460.20 C 987.95 458.70 981.91 460.93 981.00 460.80 C 980.09 460.67 979.94 460.37 980.40 459.00 C 980.86 457.63 983.90 449.63 985.20 448.20 C 986.50 446.77 991.36 446.84 992.40 445.80 C 993.44 444.76 994.15 439.77 994.80 438.60 C 995.45 437.43 998.01 436.17 998.40 435.00 C 998.79 433.83 997.68 428.38 998.40 427.80 C 999.12 427.22 1003.70 428.95 1005.00 429.60 C 1006.30 430.25 1010.20 433.09 1010.40 433.80 C 1010.60 434.51 1007.19 435.29 1006.80 436.20 C 1006.41 437.11 1006.41 441.29 1006.80 442.20 C 1007.19 443.11 1009.88 442.13 1010.40 444.60 C 1010.92 447.07 1009.39 462.40 1011.60 465.00 C 1013.81 467.60 1028.78 468.01 1030.80 468.60 C 1032.82 469.18 1031.05 469.94 1030.20 470.40 C 1029.36 470.85 1024.04 472.15 1023.00 472.80 C 1021.96 473.45 1021.25 476.40 1020.60 476.40 C 1019.95 476.40 1018.04 473.19 1017.00 472.80 C 1015.96 472.41 1011.85 472.34 1011.00 472.80 C 1010.15 473.25 1009.52 475.38 1009.20 477.00 C 1008.87 478.62 1007.48 486.37 1008.00 487.80 C 1008.52 489.23 1013.35 489.42 1014.00 490.20 C 1014.65 490.98 1013.80 494.29 1014.00 495.00 C 1014.20 495.71 1014.82 496.47 1015.80 496.80 C 1016.77 497.12 1022.15 497.68 1023.00 498.00 C 1023.85 498.32 1024.25 499.54 1023.60 499.80 C 1022.95 500.06 1018.24 500.59 1017.00 500.40 C 1015.76 500.20 1013.37 498.26 1012.20 498.00 C 1011.03 497.74 1007.04 497.81 1006.20 498.00 C 1005.35 498.19 1004.60 498.30 1004.40 499.80 C 1004.20 501.29 1004.66 510.24 1004.40 511.80 C 1004.14 513.36 1002.65 512.51 1002.00 514.20 C 1001.35 515.89 998.79 523.63 998.40 527.40 C 998.01 531.17 998.79 546.40 998.40 549.00 C 998.01 551.60 995.58 549.71 994.80 551.40 C 994.02 553.09 991.46 561.61 991.20 564.60 C 990.94 567.59 992.01 577.31 992.40 579.00 C 992.79 580.69 994.93 579.81 994.80 580.20 C 994.67 580.59 991.72 581.43 991.20 582.60 C 990.68 583.77 990.39 589.70 990.00 591.00 C 989.61 592.30 987.86 593.43 987.60 594.60 C 987.34 595.77 987.86 600.63 987.60 601.80 C 987.34 602.97 985.46 603.32 985.20 605.40 C 984.94 607.48 983.77 617.62 985.20 621.00 C 986.63 624.38 997.16 634.72 998.40 636.60 C 999.63 638.49 997.70 638.34 996.60 638.40 C 995.49 638.46 989.76 636.16 988.20 637.20 C 986.64 638.24 984.67 646.44 982.20 648.00 C 979.73 649.56 968.26 651.99 965.40 651.60 C 962.54 651.21 957.49 645.05 955.80 644.40 C 954.11 643.75 951.36 645.60 949.80 645.60 C 948.24 645.60 942.57 644.01 941.40 644.40 C 940.23 644.79 939.78 648.55 939.00 649.20 C 938.22 649.85 936.02 650.40 934.20 650.40 C 932.38 650.40 924.15 649.07 922.20 649.20 C 920.25 649.33 916.98 651.08 916.20 651.60 C 915.42 652.12 916.17 653.74 915.00 654.00 C 913.83 654.26 910.21 652.31 905.40 654.00 C 900.59 655.69 875.41 667.91 870.60 669.60 C 865.79 671.29 862.88 670.84 861.00 669.60 C 859.12 668.37 854.17 660.47 853.20 658.20 C 852.22 655.92 851.48 652.50 852.00 648.60 C 852.52 644.70 857.35 625.97 858.00 622.20 C 858.65 618.43 857.61 615.62 858.00 613.80 C 858.39 611.98 861.21 607.22 861.60 605.40 C 861.99 603.58 861.08 599.60 861.60 597.00 C 862.12 594.40 865.88 583.87 866.40 581.40 C 866.92 578.93 866.14 575.37 866.40 574.20 C 866.66 573.03 868.41 572.81 868.80 570.60 C 869.19 568.39 869.61 556.01 870.00 553.80 C 870.39 551.59 872.01 552.15 872.40 550.20 C 872.79 548.25 873.21 537.75 873.60 535.80 C 873.99 533.85 875.48 533.89 876.00 532.20 C 876.52 530.51 878.14 523.06 878.40 520.20 C 878.66 517.34 878.60 507.55 878.40 505.80 C 878.20 504.04 877.32 504.19 876.60 504.00 C 875.88 503.81 872.58 503.74 871.80 504.00 C 871.02 504.26 869.73 506.72 869.40 506.40 C 869.07 506.07 867.82 506.79 868.80 501.00 C 869.77 495.21 876.32 461.71 878.40 453.00 C 880.48 444.29 886.96 425.54 888.00 420.60 C 889.04 415.66 888.59 408.89 888.00 407.40 C 887.41 405.90 883.97 407.51 882.60 406.80 C 881.24 406.09 884.11 400.93 875.40 400.80 C 866.69 400.67 815.20 404.43 802.20 405.60 C 789.20 406.77 770.48 409.13 755.40 411.60 C 740.32 414.07 676.39 425.67 663.00 428.40 C 649.61 431.13 637.52 434.59 631.80 436.80 C 626.08 439.01 614.68 445.49 610.20 448.80 C 605.71 452.12 594.62 462.39 590.40 467.40 C 586.17 472.40 574.38 490.00 571.20 495.00 C 568.01 500.00 562.88 511.85 561.00 513.60 C 559.12 515.36 554.84 512.11 553.80 511.20 C 552.76 510.29 553.09 505.59 551.40 505.20 C 549.71 504.81 540.08 507.53 538.20 507.60 C 536.31 507.66 534.46 506.25 534.00 505.80 C 533.54 505.34 533.48 504.44 534.00 503.40 C 534.52 502.36 536.98 500.10 538.80 496.20 C 540.62 492.30 549.11 470.65 550.80 467.40 C 552.49 464.15 554.01 467.24 554.40 466.20 C 554.79 465.16 554.14 459.49 554.40 457.80 C 554.66 456.11 556.15 451.51 556.80 450.60 C 557.45 449.69 560.01 450.31 560.40 449.40 C 560.79 448.49 560.01 443.76 560.40 442.20 C 560.79 440.64 563.61 436.82 564.00 435.00 C 564.39 433.18 564.85 427.02 564.00 425.40 C 563.15 423.77 558.08 420.58 556.20 420.00 C 554.31 419.42 553.49 418.57 546.60 420.00 C 539.71 421.43 500.66 430.99 492.60 433.20 C 484.54 435.41 474.74 439.16 472.20 440.40 C 469.66 441.63 469.52 443.49 469.20 444.60 C 468.88 445.70 468.94 449.43 469.20 450.60 C 469.46 451.77 471.99 454.62 471.60 455.40 C 471.21 456.18 465.73 455.20 465.60 457.80 C 465.47 460.40 469.16 476.73 470.40 479.40 C 471.63 482.06 476.22 481.75 477.00 482.40 C 477.78 483.05 477.14 484.81 477.60 485.40 C 478.05 485.98 480.03 484.68 481.20 487.80 C 482.37 490.92 489.11 510.36 488.40 514.20 C 487.69 518.03 476.61 522.09 474.60 523.20 C 472.58 524.30 470.45 523.88 469.80 524.40 C 469.15 524.92 469.64 527.35 468.60 528.00 C 467.56 528.65 461.50 529.49 460.20 530.40 C 458.90 531.31 457.77 535.49 456.60 536.40 C 455.43 537.31 450.38 538.34 449.40 538.80 C 448.42 539.25 447.66 539.24 447.60 540.60 C 447.53 541.97 449.51 549.12 448.80 551.40 C 448.09 553.67 443.41 561.93 441.00 561.60 C 438.59 561.27 428.68 549.83 426.60 548.40 C 424.52 546.97 422.84 548.92 421.80 548.40 C 420.76 547.88 420.51 545.81 417.00 543.60 C 413.49 541.39 393.43 529.69 389.40 528.00 C 385.37 526.31 381.62 527.48 379.80 528.00 C 377.98 528.52 374.42 532.28 372.60 532.80 C 370.78 533.32 365.21 532.15 363.00 532.80 C 360.79 533.45 355.45 538.15 352.20 538.80 C 348.95 539.45 336.90 538.02 333.00 538.80 C 329.10 539.58 318.54 544.57 316.20 546.00 C 313.86 547.43 312.70 551.22 311.40 552.00 C 310.10 552.78 305.24 552.68 304.20 553.20 C 303.16 553.72 302.45 556.41 301.80 556.80 C 301.15 557.19 298.85 556.28 298.20 556.80 C 297.55 557.32 296.51 560.88 295.80 561.60 C 295.09 562.32 292.12 562.88 291.60 563.40 C 291.08 563.92 291.84 566.07 291.00 566.40 C 290.16 566.73 284.84 565.88 283.80 566.40 C 282.76 566.92 282.18 570.42 281.40 571.20 C 280.62 571.98 277.77 573.34 276.60 573.60 C 275.43 573.86 271.38 573.21 270.60 573.60 C 269.82 573.99 270.57 577.07 269.40 577.20 C 268.23 577.33 260.91 574.47 259.80 574.80 C 258.69 575.12 259.59 579.29 259.20 580.20 C 258.81 581.11 257.44 582.74 256.20 583.20 C 254.96 583.65 249.10 583.75 247.80 584.40 C 246.50 585.05 245.24 588.55 244.20 589.20 C 243.16 589.85 239.04 589.68 238.20 590.40 C 237.35 591.12 237.05 595.15 236.40 595.80 C 235.75 596.45 233.50 595.23 232.20 596.40 C 230.90 597.57 225.64 604.07 224.40 606.60 C 223.16 609.13 221.77 618.17 220.80 619.80 C 219.82 621.42 216.05 621.08 215.40 621.60 C 214.75 622.12 215.45 623.69 214.80 624.60 C 214.15 625.51 210.63 629.54 209.40 630.00 C 208.17 630.46 204.18 629.19 203.40 628.80 C 202.62 628.41 202.98 626.66 202.20 626.40 C 201.42 626.14 196.98 626.66 196.20 626.40 C 195.42 626.14 195.97 624.59 195.00 624.00 C 194.03 623.41 187.39 623.14 187.20 621.00 C 187.00 618.86 192.55 607.19 193.20 604.20 C 193.85 601.21 191.96 595.15 193.20 593.40 C 194.44 591.64 203.10 589.11 204.60 588.00 C 206.09 586.89 205.96 583.85 207.00 583.20 C 208.04 582.55 212.96 582.72 214.20 582.00 C 215.44 581.28 217.88 577.64 218.40 576.60 C 218.92 575.56 217.96 573.05 219.00 572.40 C 220.04 571.75 227.03 571.45 228.00 570.60 C 228.97 569.75 228.26 565.64 228.00 564.60 C 227.74 563.56 225.53 561.85 225.60 561.00 C 225.66 560.15 228.01 556.87 228.60 556.80 C 229.19 556.73 230.22 560.01 231.00 560.40 C 231.78 560.79 233.85 561.18 235.80 560.40 C 237.75 559.62 246.92 553.98 249.00 553.20 C 251.08 552.42 253.70 553.98 255.00 553.20 C 256.30 552.42 259.05 547.17 261.00 546.00 C 262.95 544.83 271.05 543.70 273.00 542.40 C 274.95 541.10 277.18 535.04 279.00 534.00 C 280.82 532.96 288.31 533.51 289.80 532.80 C 291.30 532.08 291.76 528.57 292.80 527.40 C 293.84 526.23 297.38 522.98 299.40 522.00 C 301.41 521.02 309.06 519.44 311.40 518.40 C 313.74 517.36 319.70 513.44 321.00 512.40 C 322.30 511.36 322.62 509.19 323.40 508.80 C 324.18 508.41 324.95 510.36 328.20 508.80 C 331.45 507.24 349.63 496.48 353.40 494.40 C 357.17 492.32 361.57 490.12 363.00 489.60 C 364.43 489.08 365.82 489.99 366.60 489.60 C 367.38 489.21 367.47 487.43 370.20 486.00 C 372.93 484.57 388.29 478.09 391.80 476.40 C 395.31 474.71 400.91 471.70 402.60 470.40 C 404.29 469.10 406.23 465.44 407.40 464.40 C 408.57 463.36 412.55 460.34 413.40 460.80 C 414.25 461.25 415.13 466.84 415.20 468.60 C 415.26 470.35 412.05 474.01 414.00 477.00 C 415.95 479.99 431.06 493.80 433.20 496.20 C 435.34 498.60 433.28 498.81 433.80 499.20 C 434.32 499.59 437.42 499.21 438.00 499.80 C 438.58 500.38 438.09 502.58 439.20 504.60 C 440.31 506.61 446.25 516.84 448.20 518.40 C 450.15 519.96 456.88 521.92 457.20 519.00 C 457.52 516.08 452.50 494.91 451.20 491.40 C 449.90 487.89 446.37 488.94 445.20 486.60 C 444.03 484.26 442.87 471.62 440.40 469.80 C 437.93 467.98 422.72 470.38 422.40 469.80 C 422.07 469.21 435.58 465.18 437.40 464.40 C 439.22 463.62 439.00 463.83 439.20 462.60 C 439.39 461.36 440.24 456.90 439.20 453.00 C 438.16 449.10 430.77 430.63 429.60 426.60 C 428.43 422.57 429.18 418.40 428.40 415.80 C 427.62 413.20 423.05 404.68 422.40 402.60 C 421.75 400.52 422.79 398.03 422.40 396.60 C 422.01 395.17 419.19 390.96 418.80 389.40 C 418.41 387.84 419.06 383.11 418.80 382.20 C 418.54 381.29 416.66 381.65 416.40 381.00 C 416.14 380.35 416.66 376.98 416.40 376.20 C 416.14 375.42 414.65 375.62 414.00 373.80 C 413.35 371.98 411.05 361.22 410.40 359.40 C 409.75 357.58 407.94 357.45 408.00 357.00 C 408.06 356.55 409.76 355.39 411.00 355.20 C 412.24 355.00 417.84 355.85 419.40 355.20 C 420.96 354.55 423.32 349.85 425.40 349.20 C 427.48 348.55 436.65 348.42 438.60 349.20 C 440.55 349.98 441.71 354.71 443.40 356.40 C 445.09 358.09 450.82 362.72 454.20 364.80 C 457.58 366.88 469.66 373.39 474.60 375.60 C 479.54 377.81 493.56 383.51 499.80 385.20 C 506.04 386.89 524.92 390.55 532.20 391.20 C 539.48 391.85 561.28 391.46 567.00 391.20 C 572.72 390.94 575.90 390.75 585.00 388.80 C 594.10 386.85 636.44 376.19 651.00 373.20 C 665.56 370.21 703.54 363.54 719.40 361.20 C 735.26 358.86 782.97 353.03 797.40 351.60 C 811.83 350.17 846.10 348.52 852.60 348.00 C 859.10 347.48 856.55 347.25 857.40 346.80 C 858.25 346.35 860.07 344.65 860.40 343.80 C 860.73 342.95 860.20 339.71 860.40 339.00 C 860.60 338.29 861.22 337.26 862.20 337.20 C 863.17 337.13 866.74 338.98 869.40 338.40 C 872.06 337.81 884.91 332.51 886.80 331.80 C 888.68 331.09 886.60 331.87 886.80 331.80 Z" clip-rule="evenodd"/></clipPath></defs>
+  <g clip-path="url(#frameClip)">
+    <rect width="1200" height="845" style="fill:var(--frame-color,#b3272d)"/>
+    <image href="frame-shade.png" width="1200" height="845" style="mix-blend-mode:multiply"/>
+  </g>
+</svg>
+                <svg id="overlayTraced" viewBox="0 0 1200 845" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+              </div>
+              <div class="view" id="viewPhoto">
+                <img id="bikePhoto" src="bikePhoto.webp" alt="Birdy Touring 實物側面圖：淺灰色一體式主樑車架、黑色座管與鵝頸把立、Schwalbe Big Apple 胎" />
+                <svg class="photo-frame-layer" viewBox="0 0 2000 2000" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <filter id="photoDuo" color-interpolation-filters="sRGB">
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0.153 0.180 0.290 0.702 0.867"/>
+        <feFuncG type="table" tableValues="0.035 0.039 0.063 0.153 0.620"/>
+        <feFuncB type="table" tableValues="0.039 0.047 0.075 0.176 0.631"/>
+      </feComponentTransfer>
+    </filter>
+    <mask id="photoFrameMask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="2000" height="2000" style="mask-type:alpha">
+      <image href="frame-mask.png" width="2000" height="2000"/>
+    </mask>
+  </defs>
+  <image href="bikePhoto.webp" width="2000" height="2000" filter="url(#photoDuo)" mask="url(#photoFrameMask)"/>
+</svg>
+                <svg id="overlaySvg" viewBox="0 0 2000 2000" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+              </div>
+            </div>
+            <div class="photo-cap" id="stageCap">實物圖 + duotone 車架換色：底圖係 2000×2000 透明底原相；車架以 frame mask + duotone/luminance 換色，保留相片紋理、logo 同高光。描圖版 SVG 仍可切換。貨架、擋泥板等配件係對齊圖面位置嘅覆蓋層。</div>
+          </div>
+          <div class="stage-meta" id="stageMeta"></div>
+          <div class="stage-actions">
+            <button class="btn" id="btnRandom" type="button">隨機配一台</button>
+            <button class="btn" id="btnReset" type="button">重置</button>
+            <button class="btn primary" id="btnDownload" type="button">下載整車圖 PNG</button>
+          </div>
+          <div class="sheet">
+            <h2>配置清單</h2>
+            <ul id="sheetList"></ul>
+            <p class="note">價格與重量為原型估算（USD），實際以 Pacific Cycles 及各改裝品牌官方定價為準。原型配件：Colorplus、Ridea 改裝件與 Birdy 原廠配件。底圖為 Touring 描圖 SVG（可切換實物圖），R20 / EVO / GV Plus 之間以標示牌同輪胎覆蓋層區分。</p>
+          </div>
+        </div>
+
+        <div class="panel" id="panel">
+          <section>
+            <h2><span class="num">1</span>底車</h2>
+            <p class="hint">三款現行 Birdy：R20 公路設定、EVO 輕巧通勤、GV Plus 礫石款。底圖固定為 Touring 描圖（可切換實物圖），底車以左上角標示牌（GV Plus 另加粗胎紋覆蓋）區分。</p>
+            <div class="opt-grid cols-3" id="modelGroup" role="radiogroup" aria-label="底車"></div>
+          </section>
+
+          <section>
+            <h2><span class="num">2</span>車架顏色</h2>
+            <p class="hint">實物圖用 duotone / luminance 曲線換色，保留原相紋理；描圖版用 vector silhouette + shading。兩邊都只改一個顏色狀態，珍珠白同金屬色都上得到。</p>
+            <div class="swatches" id="colorGroup" role="radiogroup" aria-label="車架顏色"></div>
+            <div class="swatch-name" id="colorName"></div>
+          </section>
+
+          <section>
+            <h2><span class="num">3</span>輪組</h2>
+            <p class="hint">輪組唔重畫車輪：升級輪組以輪圈覆蓋環同標示牌貼喺圖面對應位置，輪徑跟底車走（EVO 18″、其餘 20″）。</p>
+            <div class="opt-grid" id="wheelsetGroup" role="radiogroup" aria-label="輪組"></div>
+          </section>
+
+          <section>
+            <h2><span class="num">4</span>改裝件</h2>
+            <p class="hint">Colorplus 同 Ridea 係 Birdy 改裝市場主流，可多選，揀咗會喺相上對應位置出現標示覆蓋。</p>
+            <div class="opt-grid" id="partsGroup"></div>
+          </section>
+
+          <section>
+            <h2><span class="num">5</span>實用配件</h2>
+            <p class="hint">原廠貨架、擋泥板、燈同避震升級，以半透明覆蓋層貼喺圖面正確位置，勾選出現、取消消失，可多選。</p>
+            <div class="opt-grid" id="accGroup"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="summary-in">
+        <div class="sum-item"><span class="lab">總價（估算）</span><span class="val" id="sumPrice">—</span></div>
+        <div class="sum-item"><span class="lab">全車重量（估算）</span><span class="val" id="sumWeight">—</span></div>
+        <div class="sum-item"><span class="lab">已加配件</span><span class="val" id="sumCount">—</span></div>
+        <div class="spacer"></div>
+        <button class="btn primary" id="btnCopy" type="button">複製配置清單</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      "use strict";
+
+      /* ---------------- data ---------------- */
+      var MODELS = {
+        r20: { name: "Birdy R20", wheel: 20, gravel: false, drive: "Shimano 105 · 11 速", price: 2999, weight: 10.6, desc: "20″ 輪公路設定，105 傳動，反應快、巡航穩。" },
+        evo: { name: "Birdy EVO", wheel: 18, gravel: false, drive: "Shimano Tiagra · 10 速", price: 2399, weight: 11.5, desc: "18″ 輪輕巧通勤，摺疊體積最細，入門首選。" },
+        gv:  { name: "Birdy GV Plus", wheel: 20, gravel: true,  drive: "Shimano GRX · 12 速", price: 3299, weight: 12.3, desc: "礫石款，寬胎加長行程設定，爛路都照去。" }
+      };
+      var COLORS = [
+        { name: "鳳凰紅", en: "Phoenix Red", hex: "#b3272d" },
+        { name: "石墨黑", en: "Graphite", hex: "#2e3238" },
+        { name: "珍珠白", en: "Pearl White", hex: "#e6e2d6" },
+        { name: "深海藍", en: "Deep Blue", hex: "#1f4e79" },
+        { name: "軍綠", en: "Olive", hex: "#4d5c39" },
+        { name: "熔岩橙", en: "Lava Orange", hex: "#e05e14" }
+      ];
+      var WHEELSETS = {
+        std:       { name: "原廠輪組", desc: "跟車鋁合金輪組，耐用易維修，即相片上嘅原輪組。", price: 0, weight: 0 },
+        colorplus: { name: "Colorplus 輕量輪組", desc: "CNC 輪圈加陶瓷啤令，起步明顯輕快；圖上以橙色輪圈環標示。", price: 349, weight: -0.30 },
+        carbon:    { name: "碳纖維輪組", desc: "高框碳圈，巡航慣性最好，重量最輕；圖上以深色高框環標示。", price: 899, weight: -0.55 }
+      };
+      var PARTS = {
+        chainring: { name: "Ridea 橢圓大盤", cat: "改裝件", desc: "橢圓齒片，上斜踩踏死點更順；圖上大盤外加橙色橢圓環標示。", price: 189, weight: 0.02 },
+        pulley:    { name: "Ridea 陶瓷導輪組", cat: "改裝件", desc: "後撥陶瓷導輪，鏈條運轉阻力更低；圖上導輪位標示。", price: 129, weight: -0.01 },
+        clamp:     { name: "Colorplus 鈦螺絲套裝", cat: "改裝件", desc: "座管夾、水壺架位鈦螺絲，細節位減重防鏽；圖上金環標示。", price: 89, weight: -0.03 },
+        seatpost:  { name: "碳纖維座管", cat: "改裝件", desc: "吸震好過原廠鋁管，長途屁股舒服啲；圖上座管加碳紋覆蓋。", price: 159, weight: -0.12 }
+      };
+      var ACCS = {
+        frontRack: { name: "前貨架", cat: "配件", desc: "摺疊式前貨架，載袋、載籃都得。", price: 79, weight: 0.32 },
+        rearRack:  { name: "後貨架", cat: "配件", desc: "原廠後貨架連滾輪，摺起推行更方便。", price: 89, weight: 0.38 },
+        fenders:   { name: "全包擋泥板", cat: "配件", desc: "前後全包，落雨通勤唔怕彈水。", price: 59, weight: 0.24 },
+        lights:    { name: "前後燈組", cat: "配件", desc: "USB 充電前燈加尾燈，夜騎必備。", price: 119, weight: 0.18 },
+        airFork:   { name: "氣壓前避震升級", cat: "配件", desc: "原廠彈簧叉升級氣壓叉，可調預壓，輕 150g；圖上避震位橙圈標示。", price: 459, weight: -0.15 },
+        bottle:    { name: "水壺架連水壺", cat: "配件", desc: "座管位水壺架，750ml 運動水壺。", price: 29, weight: 0.09 },
+        stand:     { name: "側腳撐", cat: "配件", desc: "停車唔使周圍搵牆靠。", price: 39, weight: 0.21 }
+      };
+
+      var DEFAULTS = {
+        model: "r20", color: 0, wheelset: "std",
+        parts: { chainring: false, pulley: false, clamp: false, seatpost: false },
+        accs: { frontRack: false, rearRack: true, fenders: true, lights: false, airFork: false, bottle: false, stand: false }
+      };
+      var state = JSON.parse(JSON.stringify(DEFAULTS));
+      state.view = "photo"; /* "photo" = photo duotone (default), "traced" = traced SVG */
+
+      /* Traced SVG geometry: birdy-traced.svg is the same Touring
+         photo cropped at photo-coords (14,300) with size 2000x1408
+         and scaled x0.6 to 1200x845 (verified by aligning the frame
+         mask over the traced preview: beam, fork, swingarm and the
+         birdy wordmark all line up). So photo point p maps to
+         traced point (p - TR.o) * TR.s. The traced paths carry 877
+         baked fill colours, so recolouring never touches fills: it
+         reuses frame-mask.png as a multiply tint, enlarged/offset
+         by the same transform. */
+      var TR = { ox: 14, oy: 300, s: 0.6, w: 1200, h: 845 };
+
+      /* Photo geometry (2000x2000 touring.webp, located on the photo):
+         rear axle (352,1370), front axle (1654,1370), wheel R ~295,
+         BB / chainring centre (894,1300), seat cluster (722,888),
+         head tube (1473,838)-(1507,968), fork crown (1678,1034),
+         ground line y ~1665. */
+      var REAR = { x: 352, y: 1370 }, FRONT = { x: 1654, y: 1370 }, BB = { x: 894, y: 1300 };
+
+      /* Frame mask: frame-mask.png is a pixel mask segmented
+         from the photo's own frame paint (the light greenish-grey
+         paint colour, connected-component cleaned), so it follows the
+         real outline of the tapered monocoque beam, seat tube column,
+         front fork blades and rear swingarm exactly — and it has holes
+         where the black "birdy" wordmark, cables and hardware sit, so
+         none of those get tinted. It is applied as a CSS mask on a
+         multiply-blended colour layer (see .frame-tint). */
+
+      /* ---------------- helpers ---------------- */
+      function $(id) { return document.getElementById(id); }
+      function money(n) { return "US$" + n.toLocaleString("en-US"); }
+      function polar(cx, cy, r, deg) {
+        var rad = deg * Math.PI / 180;
+        return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+      }
+      function arcPath(cx, cy, r, a0, a1) {
+        var p0 = polar(cx, cy, r, a0), p1 = polar(cx, cy, r, a1);
+        var large = Math.abs(a1 - a0) > 180 ? 1 : 0;
+        return "M " + p0.x.toFixed(1) + " " + p0.y.toFixed(1) +
+               " A " + r + " " + r + " 0 " + large + " 1 " + p1.x.toFixed(1) + " " + p1.y.toFixed(1);
+      }
+      function shade(hex, f) {
+        var n = parseInt(hex.slice(1), 16);
+        var r = Math.min(255, Math.round(((n >> 16) & 255) * f));
+        var g = Math.min(255, Math.round(((n >> 8) & 255) * f));
+        var b = Math.min(255, Math.round((n & 255) * f));
+        return "rgb(" + r + "," + g + "," + b + ")";
+      }
+
+      /* ---------------- overlay layers (photo coords) ---------------- */
+      function badgeSVG(x, y, text) {
+        var w = text.length * 36 + 56;
+        return '<g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="66" rx="33" fill="#1d2126" opacity="0.92"/>' +
+          '<text x="' + (x + w / 2) + '" y="' + (y + 44) + '" text-anchor="middle" font-size="34" font-weight="700" fill="#ffffff" font-family="Archivo, \'Noto Sans TC\', sans-serif">' + text + "</text></g>";
+      }
+
+      function partsSVG() {
+        var m = MODELS[state.model];
+        var s = "";
+
+        /* model tag, top-left over the empty photo corner */
+        s += badgeSVG(56, 60, m.name + " · " + m.wheel + "″");
+
+        /* GV Plus gravel tyres: chunky tread overlay on the photo tyres */
+        if (m.gravel) {
+          [REAR, FRONT].forEach(function (c) {
+            s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="293" fill="none" stroke="#141518" stroke-width="42" stroke-dasharray="30 22" opacity="0.55"/>';
+          });
+        }
+
+        /* wheelsets: rim rings + badge over the photo wheels, no redraw */
+        if (state.wheelset === "colorplus") {
+          [REAR, FRONT].forEach(function (c) {
+            s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="250" fill="none" stroke="#d9480f" stroke-width="13" opacity="0.95"/>';
+            s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="20" fill="#d9480f"/>';
+          });
+          s += badgeSVG(1402, 1706, "Colorplus 輪組");
+        } else if (state.wheelset === "carbon") {
+          [REAR, FRONT].forEach(function (c) {
+            s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="246" fill="none" stroke="#22242a" stroke-width="72" opacity="0.90"/>';
+            s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="284" fill="none" stroke="#5b6066" stroke-width="5" opacity="0.8"/>';
+          });
+          s += badgeSVG(1452, 1706, "碳纖維輪組");
+        }
+
+        /* fenders: arcs hugging the photo tyres */
+        if (state.accs.fenders) {
+          s += '<g fill="none" stroke="#26282c" stroke-width="15" stroke-linecap="round" opacity="0.92">';
+          s += '<path d="' + arcPath(REAR.x, REAR.y, 338, 168, 348) + '"/>';
+          s += '<path d="' + arcPath(FRONT.x, FRONT.y, 338, 186, 20) + '"/></g>';
+          s += '<g stroke="#565b61" stroke-width="6">' +
+            '<line x1="' + REAR.x + '" y1="' + REAR.y + '" x2="' + (REAR.x - 322) + '" y2="' + (REAR.y - 92) + '"/>' +
+            '<line x1="' + FRONT.x + '" y1="' + FRONT.y + '" x2="' + (FRONT.x + 330) + '" y2="' + (FRONT.y - 108) + '"/></g>';
+        }
+
+        /* rear rack: platform above the rear tyre + struts to axle / stays */
+        if (state.accs.rearRack) {
+          s += '<g stroke="#26282c" stroke-linecap="round" fill="none" opacity="0.94">';
+          s += '<line x1="112" y1="982" x2="592" y2="982" stroke-width="17"/>';
+          s += '<line x1="152" y1="1014" x2="552" y2="1014" stroke-width="8" opacity="0.65"/>';
+          s += '<line x1="176" y1="982" x2="' + REAR.x + '" y2="' + (REAR.y - 12) + '" stroke-width="10"/>';
+          s += '<line x1="522" y1="982" x2="648" y2="1168" stroke-width="10"/></g>';
+          s += '<circle cx="142" cy="1012" r="15" fill="#24262a"/>';
+        }
+        /* front rack: platform above the front tyre */
+        if (state.accs.frontRack) {
+          s += '<g stroke="#26282c" stroke-linecap="round" fill="none" opacity="0.94">';
+          s += '<line x1="1418" y1="978" x2="1902" y2="978" stroke-width="17"/>';
+          s += '<line x1="1458" y1="1010" x2="1862" y2="1010" stroke-width="8" opacity="0.65"/>';
+          s += '<line x1="1492" y1="978" x2="1546" y2="1052" stroke-width="10"/>';
+          s += '<line x1="1832" y1="978" x2="' + FRONT.x + '" y2="' + (FRONT.y - 12) + '" stroke-width="10"/></g>';
+        }
+
+        /* lights: front lamp at the head tube + beam, rear lamp */
+        if (state.accs.lights) {
+          s += '<polygon points="1612,962 1912,1028 1900,1146" fill="#ffd76a" opacity="0.14"/>';
+          s += '<rect x="1560" y="944" width="50" height="38" rx="11" fill="#ffd76a" stroke="#8a6d1f" stroke-width="3"/>';
+          if (state.accs.rearRack) {
+            s += '<rect x="94" y="958" width="20" height="36" rx="7" fill="#e5484d"/>';
+          } else {
+            s += '<rect x="640" y="912" width="18" height="34" rx="7" fill="#e5484d" transform="rotate(-14 649 929)"/>';
+          }
+        }
+
+        /* air fork upgrade: ring around the front suspension unit */
+        if (state.accs.airFork) {
+          s += '<g transform="translate(1652,1000) rotate(24)"><rect x="-102" y="-30" width="204" height="60" rx="30" fill="none" stroke="#d9480f" stroke-width="11"/></g>';
+          s += '<circle cx="1678" cy="1074" r="31" fill="#d9480f"/><circle cx="1678" cy="1074" r="12" fill="#7a2a08"/>';
+        }
+
+        /* bottle on the seat tube */
+        if (state.accs.bottle) {
+          s += '<g transform="translate(808,1064) rotate(-24)">';
+          s += '<rect x="-27" y="-80" width="54" height="152" rx="23" fill="#3f6d8e" opacity="0.96"/>';
+          s += '<rect x="-27" y="-38" width="54" height="14" fill="#ffffff" opacity="0.35"/>';
+          s += '<rect x="-16" y="-98" width="32" height="22" rx="8" fill="#24262a"/>';
+          s += '<rect x="-36" y="52" width="72" height="17" rx="8" fill="#26282c"/></g>';
+        }
+
+        /* kickstand: BB down to the ground line */
+        if (state.accs.stand) {
+          s += '<g stroke="#33373c" stroke-linecap="round">';
+          s += '<line x1="872" y1="1338" x2="650" y2="1646" stroke-width="17"/>';
+          s += '<line x1="618" y1="1652" x2="706" y2="1652" stroke-width="15"/></g>';
+        }
+
+        /* upgrade parts markers */
+        if (state.parts.chainring) {
+          s += '<ellipse cx="' + BB.x + '" cy="' + BB.y + '" rx="176" ry="160" fill="none" stroke="#d9480f" stroke-width="9"/>';
+          s += '<circle cx="' + (BB.x + 176) + '" cy="' + BB.y + '" r="11" fill="#d9480f"/>';
+        }
+        if (state.parts.pulley) {
+          s += '<circle cx="398" cy="1448" r="18" fill="#d9480f" stroke="#7a2a08" stroke-width="3"/>';
+          s += '<circle cx="432" cy="1498" r="18" fill="#d9480f" stroke="#7a2a08" stroke-width="3"/>';
+        }
+        if (state.parts.clamp) {
+          s += '<circle cx="722" cy="888" r="31" fill="none" stroke="#d9a441" stroke-width="10"/>';
+          s += '<circle cx="808" cy="1064" r="10" fill="#d9a441"/>';
+          s += '<circle cx="846" cy="1158" r="10" fill="#d9a441"/>';
+        }
+        if (state.parts.seatpost) {
+          s += '<line x1="716" y1="882" x2="606" y2="452" stroke="#26282c" stroke-width="37" stroke-linecap="round"/>';
+          s += '<line x1="716" y1="882" x2="606" y2="452" stroke="#6a7076" stroke-width="37" stroke-dasharray="9 15" stroke-linecap="round" opacity="0.4"/>';
+        }
+        return s;
+      }
+
+      function overlayInner() {
+        return partsSVG();
+      }
+      /* Same overlay artwork, mapped into traced-SVG coordinates. */
+      function tracedOverlayInner() {
+        var tx = (-TR.ox * TR.s).toFixed(1), ty = (-TR.oy * TR.s).toFixed(1);
+        return '<g transform="translate(' + tx + "," + ty + ") scale(" + TR.s + ')">' + partsSVG() + "</g>";
+      }
+
+      /* ---------------- totals ---------------- */
+      function totals() {
+        var m = MODELS[state.model];
+        var price = m.price + WHEELSETS[state.wheelset].price;
+        var weight = m.weight + WHEELSETS[state.wheelset].weight;
+        var count = 0, key;
+        for (key in state.parts) if (state.parts[key]) { price += PARTS[key].price; weight += PARTS[key].weight; count++; }
+        for (key in state.accs) if (state.accs[key]) { price += ACCS[key].price; weight += ACCS[key].weight; count++; }
+        if (state.wheelset !== "std") count++;
+        return { price: price, weight: weight, count: count };
+      }
+
+      function buildLines() {
+        var m = MODELS[state.model];
+        var lines = [
+          { cat: "底車", name: m.name + "（" + m.wheel + "″ · " + m.drive + "）", price: m.price },
+          { cat: "車架顏色", name: COLORS[state.color].name + " " + COLORS[state.color].en, price: 0 }
+        ];
+        lines.push({ cat: "輪組", name: WHEELSETS[state.wheelset].name, price: WHEELSETS[state.wheelset].price });
+        var key;
+        for (key in state.parts) if (state.parts[key]) lines.push({ cat: PARTS[key].cat, name: PARTS[key].name, price: PARTS[key].price });
+        for (key in state.accs) if (state.accs[key]) lines.push({ cat: ACCS[key].cat, name: ACCS[key].name, price: ACCS[key].price });
+        return lines;
+      }
+
+      /* ---------------- render ---------------- */
+      function render() {
+        $("overlaySvg").innerHTML = overlayInner();
+        $("overlayTraced").innerHTML = tracedOverlayInner();
+        var vt=document.getElementById("viewTraced"); if(vt) vt.style.setProperty("--frame-color", COLORS[state.color].hex);
+        updatePhotoFilter(COLORS[state.color].hex);
+        var traced = state.view === "traced";
+        $("viewTraced").hidden = !traced;
+        $("viewPhoto").hidden = traced;
+        $("btnViewTraced").setAttribute("aria-pressed", traced ? "true" : "false");
+        $("btnViewPhoto").setAttribute("aria-pressed", traced ? "false" : "true");
+        var m = MODELS[state.model];
+        var t = totals();
+        $("stageMeta").innerHTML =
+          '<span class="chip">底車 <b>' + m.name + "</b></span>" +
+          '<span class="chip">傳動 <b>' + m.drive + "</b></span>" +
+          '<span class="chip">輪組 <b>' + WHEELSETS[state.wheelset].name + "</b></span>" +
+          '<span class="chip">顏色 <b>' + COLORS[state.color].name + "</b></span>";
+        $("sumPrice").innerHTML = money(t.price);
+        $("sumWeight").innerHTML = t.weight.toFixed(2) + " <small>kg</small>";
+        $("sumCount").innerHTML = t.count + " <small>項</small>";
+        $("sheetList").innerHTML = buildLines().map(function (l) {
+          return "<li><span><span class=\"cat\">" + l.cat + "</span>" + l.name + "</span><span class=\"p\">" +
+            (l.price ? money(l.price) : "跟車") + "</span></li>";
+        }).join("");
+        syncControls();
+      }
+
+
+      /* ---------- photo duotone ---------- */
+      function hexRgb(h) {
+        return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+      }
+      function mixRgb(a,b,t) {
+        return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
+      }
+      function photoStops(hex) {
+        var b=hexRgb(hex);
+        var d=[b[0]*0.22,b[1]*0.22,b[2]*0.22];
+        var l=[b[0]+(255-b[0])*0.55,b[1]+(255-b[1])*0.55,b[2]+(255-b[2])*0.55];
+        return [d, mixRgb(d,b,0.05), mixRgb(d,b,0.25), b, l];
+      }
+      function updatePhotoFilter(hex) {
+        var stops=photoStops(hex);
+        var f=document.getElementById("photoDuo");
+        if(!f) return;
+        ["R","G","B"].forEach(function(ch,i){
+          var el=f.querySelector("feFunc"+ch);
+          if(el) el.setAttribute("tableValues", stops.map(function(v){return (v[i]/255).toFixed(4)}).join(" "));
+        });
+      }
+      function buildDuotoneLut(hex) {
+        var stops=photoStops(hex);
+        var lut=new Uint8ClampedArray(256*3);
+        for(var i=0;i<256;i++){
+          var t=i/255, seg=Math.min(3,Math.floor(t/0.25)), local=(t-seg*0.25)/0.25;
+          for(var c=0;c<3;c++){
+            var v=stops[seg][c]+(stops[seg+1][c]-stops[seg][c])*local;
+            lut[i*3+c]=Math.max(0,Math.min(255,Math.round(v)));
+          }
+        }
+        return lut;
+      }
+      function smoothstep(e0,e1,x) {
+        var t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));
+        return t*t*(3-2*t);
+      }
+
+      function syncControls() {
+        document.querySelectorAll("#modelGroup .opt").forEach(function (b) {
+          b.setAttribute("aria-checked", b.dataset.key === state.model ? "true" : "false");
+        });
+        document.querySelectorAll("#colorGroup .swatch").forEach(function (b) {
+          b.setAttribute("aria-checked", Number(b.dataset.idx) === state.color ? "true" : "false");
+        });
+        $("colorName").innerHTML = COLORS[state.color].name + " <span>" + COLORS[state.color].en + " · " + COLORS[state.color].hex.toUpperCase() + "</span>";
+        document.querySelectorAll("#wheelsetGroup .opt").forEach(function (b) {
+          b.setAttribute("aria-checked", b.dataset.key === state.wheelset ? "true" : "false");
+        });
+        document.querySelectorAll("#partsGroup .opt").forEach(function (b) {
+          b.setAttribute("aria-pressed", state.parts[b.dataset.key] ? "true" : "false");
+        });
+        document.querySelectorAll("#accGroup .opt").forEach(function (b) {
+          b.setAttribute("aria-pressed", state.accs[b.dataset.key] ? "true" : "false");
+        });
+      }
+
+      /* ---------------- build option controls ---------------- */
+      function optButton(key, item, extraMeta) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "opt"; b.dataset.key = key;
+        b.innerHTML = '<span class="name">' + item.name +
+          '<span class="price">' + (item.price ? "+ " + money(item.price) : "跟車") + "</span></span>" +
+          '<span class="desc">' + item.desc + "</span>" + (extraMeta || "");
+        return b;
+      }
+      function weightMeta(item) {
+        if (!item.weight) return "";
+        var w = item.weight > 0 ? "+" + item.weight.toFixed(2) : item.weight.toFixed(2);
+        return '<span class="meta">重量 <b>' + w + " kg</b></span>";
+      }
+
+      Object.keys(MODELS).forEach(function (key) {
+        var m = MODELS[key];
+        var b = optButton(key, { name: m.name, desc: m.desc, price: 0 }, "");
+        b.querySelector(".price").textContent = money(m.price);
+        b.setAttribute("role", "radio");
+        b.addEventListener("click", function () { state.model = key; render(); });
+        $("modelGroup").appendChild(b);
+      });
+      COLORS.forEach(function (c, i) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "swatch"; b.dataset.idx = i;
+        b.style.background = c.hex; b.setAttribute("role", "radio");
+        b.setAttribute("aria-label", c.name);
+        b.addEventListener("click", function () { state.color = i; render(); });
+        $("colorGroup").appendChild(b);
+      });
+      Object.keys(WHEELSETS).forEach(function (key) {
+        var b = optButton(key, WHEELSETS[key], weightMeta(WHEELSETS[key]));
+        b.setAttribute("role", "radio");
+        b.addEventListener("click", function () { state.wheelset = key; render(); });
+        $("wheelsetGroup").appendChild(b);
+      });
+      Object.keys(PARTS).forEach(function (key) {
+        var b = optButton(key, PARTS[key], weightMeta(PARTS[key]));
+        b.addEventListener("click", function () { state.parts[key] = !state.parts[key]; render(); });
+        $("partsGroup").appendChild(b);
+      });
+      Object.keys(ACCS).forEach(function (key) {
+        var b = optButton(key, ACCS[key], weightMeta(ACCS[key]));
+        b.addEventListener("click", function () { state.accs[key] = !state.accs[key]; render(); });
+        $("accGroup").appendChild(b);
+      });
+
+      /* ---------------- actions ---------------- */
+      var toastTimer = null;
+      function toast(msg) {
+        var el = $("toast");
+        el.textContent = msg; el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2200);
+      }
+
+      $("btnReset").addEventListener("click", function () {
+        var view = state.view;
+        state = JSON.parse(JSON.stringify(DEFAULTS));
+        state.view = view;
+        render(); toast("已重置做預設配置");
+      });
+      $("btnViewTraced").addEventListener("click", function () {
+        if (state.view !== "traced") { state.view = "traced"; render(); }
+      });
+      $("btnViewPhoto").addEventListener("click", function () {
+        if (state.view !== "photo") { state.view = "photo"; render(); }
+      });
+
+      $("btnRandom").addEventListener("click", function () {
+        var mk = Object.keys(MODELS), wk = Object.keys(WHEELSETS), k;
+        state.model = mk[Math.floor(Math.random() * mk.length)];
+        state.color = Math.floor(Math.random() * COLORS.length);
+        state.wheelset = wk[Math.floor(Math.random() * wk.length)];
+        for (k in state.parts) state.parts[k] = Math.random() < 0.45;
+        for (k in state.accs) state.accs[k] = Math.random() < 0.45;
+        render(); toast("隨機配置完成");
+      });
+      $("btnCopy").addEventListener("click", function () {
+        var t = totals();
+        var text = "Build Your Birdy — 我的配置\n" +
+          buildLines().map(function (l) { return "· " + l.name + (l.price ? " — " + money(l.price) : ""); }).join("\n") +
+          "\n總價（估算）：" + money(t.price) + "\n全車重量（估算）：" + t.weight.toFixed(2) + " kg";
+        function done() { toast("配置清單已複製"); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+        } else { fallback(); }
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); done(); } catch (e) { toast("複製失敗，請手動抄低清單"); }
+          document.body.removeChild(ta);
+        }
+      });
+
+      /* Download: composite the CURRENT view (traced SVG or photo)
+         + multiply frame tint + overlays. The tint is rebuilt on
+         canvas from the same pixel mask the page uses (frame-mask.png
+         recoloured with the chosen colour over white, multiplied
+         over the base image); for the traced view the mask is drawn
+         through the TR transform so it lands on the traced frame.
+         The accessory overlays are plain SVG and draw on top. */
+      $("btnDownload").addEventListener("click", function () {
+        if (location.protocol === "file:") { toast("PNG 下載需要以 http:// 開啟（file:// 會污染 canvas）；請用本機伺服器。"); return; }
+        var traced = state.view === "traced";
+        var base = traced ? $("tracedImg") : $("bikePhoto");
+        if (!base || !base.complete || !base.naturalWidth) { toast("主圖未載入好，請再試"); return; }
+        var W = traced ? TR.w : 2000, H = traced ? TR.h : 2000;
+        var canvas = document.createElement("canvas");
+        canvas.width = W; canvas.height = H;
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#f4f3ee"; ctx.fillRect(0, 0, W, H);
+        ctx.drawImage(base, 0, 0, W, H);
+
+        if (traced) {
+          var pathEl = document.querySelector(".frame-layer path");
+          var shade = new Image();
+          shade.onload = function () {
+            ctx.save();
+            ctx.clip(new Path2D(pathEl.getAttribute("d")));
+            ctx.fillStyle = COLORS[state.color].hex;
+            ctx.fillRect(0, 0, W, H);
+            ctx.globalCompositeOperation = "multiply";
+            ctx.drawImage(shade, 0, 0, W, H);
+            ctx.globalCompositeOperation = "source-over";
+            ctx.restore();
+            drawOverlays();
+          };
+          shade.onerror = function () { drawOverlays(); };
+          shade.src = "frame-shade.png";
+          return;
+        }
+        var maskImg = new Image();
+        maskImg.onload = function () {
+          var c = document.createElement("canvas"); c.width=W; c.height=H;
+          var x = c.getContext("2d");
+          x.drawImage(base, 0, 0, W, H);
+          var img = x.getImageData(0, 0, W, H);
+          var mc = document.createElement("canvas"); mc.width=W; mc.height=H;
+          var mx = mc.getContext("2d"); mx.drawImage(maskImg, 0, 0, W, H);
+          var mdata = mx.getImageData(0, 0, W, H).data;
+          var d = img.data, lut = buildDuotoneLut(COLORS[state.color].hex);
+          for (var i=0; i<d.length; i+=4) {
+            var a = mdata[i+3]/255; if (a <= 0) continue;
+            var r=d[i], g=d[i+1], b=d[i+2];
+            var L=(0.2126*r+0.7152*g+0.0722*b)/255;
+            var k=Math.round(Math.max(0,Math.min(1,L))*255)*3;
+            var detail=smoothstep(0.26,0.34,L);
+            var nr=r+(lut[k]-r)*detail, ng=g+(lut[k+1]-g)*detail, nb=b+(lut[k+2]-b)*detail;
+            d[i]=Math.round(r+(nr-r)*a);
+            d[i+1]=Math.round(g+(ng-g)*a);
+            d[i+2]=Math.round(b+(nb-b)*a);
+          }
+          x.putImageData(img, 0, 0);
+          ctx.drawImage(c, 0, 0);
+          drawOverlays();
+        };
+        maskImg.onerror = function () { drawOverlays(); };
+        maskImg.src = "frame-mask.png";
+        return;
+
+        function drawOverlays() {
+          var inner = traced ? tracedOverlayInner() : partsSVG();
+          var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '">' + inner + "</svg>";
+          var url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+          var img = new Image();
+          img.onload = function () {
+            ctx.drawImage(img, 0, 0, W, H);
+            URL.revokeObjectURL(url);
+            canvas.toBlob(function (blob) {
+              if (!blob) { toast("下載失敗，請再試"); return; }
+              var a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = "my-birdy.png";
+              document.body.appendChild(a); a.click();
+              document.body.removeChild(a);
+              setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+              toast("整車圖已下載");
+            }, "image/png");
+          };
+          img.onerror = function () { URL.revokeObjectURL(url); toast("下載失敗，請再試"); };
+          img.src = url;
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>
