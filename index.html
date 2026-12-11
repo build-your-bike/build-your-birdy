@@ -64,7 +64,7 @@
         -webkit-font-smoothing: antialiased;
       }
       button { font-family: inherit; cursor: pointer; }
-      .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 120px; }
+      .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 28px; }
 
       header.top { padding: 10px 2px 18px; }
       header.top h1 {
@@ -233,6 +233,21 @@
     #viewTraced{--frame-color:#b3272d}
 
 .frame-layer,.photo-frame-layer{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+      .top-legal { margin: 10px 0 0; font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.08em; color: var(--muted); }
+      .site-footer { border-top: 1px solid var(--line); background: var(--panel); margin-top: 28px; padding-bottom: 96px; }
+      .footer-in { max-width: 1240px; margin: 0 auto; padding: 26px 16px 6px; display: grid; grid-template-columns: minmax(150px, 0.7fr) minmax(0, 2fr); gap: 28px; }
+      .footer-brand { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; color: var(--ink); }
+      .footer-brand span { display: block; margin-top: 6px; font-size: 8px; letter-spacing: 0.08em; color: var(--muted); }
+      .footer-legal { font-size: 10.5px; line-height: 1.75; color: var(--muted); }
+      .footer-legal p { margin: 0 0 7px; }
+      .footer-legal b { color: var(--ink); font-weight: 600; }
+      .footer-legal a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+      .footer-meta { margin-top: 10px !important; font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.03em; }
+      @media (max-width: 700px) {
+        .footer-in { grid-template-columns: 1fr; gap: 14px; padding-bottom: 0; }
+        .site-footer { padding-bottom: 84px; }
+        .top-legal { font-size: 8px; }
+      }
 .v2-tag{display:inline-block;margin-left:12px;padding:5px 8px;border-radius:999px;background:var(--accent);color:#fff;font-family:var(--mono);font-size:9px;font-weight:700;line-height:1;letter-spacing:.14em;vertical-align:middle;transform:translateY(-6px)}
 </style>
   </head>
@@ -241,6 +256,7 @@
       <header class="top">
         <h1>Build Your Birdy<span class="zh">線上組車</span><span class="v2-tag">BETA</span></h1>
         <p>主圖預設用透明底原相：車架以 duotone / luminance 換色，保留相片紋理同高光；另有描圖版 SVG 可切換。輪組同配件以覆蓋層貼返上圖，價錢重量即時計。</p>
+        <p class="top-legal">© 2026 birdy.bike · Independent fan project · 非官方網站</p>
       </header>
 
       <div class="layout">
@@ -333,7 +349,19 @@
       </div>
     </div>
 
-    <p class="demo-note">概念展示網站 · 非 Pacific Cycles 官方網站 · 價格與規格僅供參考</p>
+    <footer class="site-footer" id="copyright">
+      <div class="footer-in">
+        <div class="footer-brand">BIRDY / BUILD LAB<span>Independent configurator · 2026</span></div>
+        <div class="footer-legal">
+          <p><b>© 2026 birdy.bike. All rights reserved.</b> 網站內容、設計及車輛圖像版權所有。</p>
+          <p>網站程式碼以 <a href="https://github.com/build-your-bike/build-your-birdy/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a> 授權；車輛相片、描圖、品牌素材及衍生圖像不在 MIT 授權範圍內，未經書面授權不得轉載、重製、改作或用於商業用途。</p>
+          <p>「BIRDY」為 Pacific Cycles 之註冊商標。本網站為獨立 fan project，與 Pacific Cycles / Riese &amp; Müller 無隸屬、贊助或認可關係，亦非官方網站。</p>
+          <p lang="en">The bike illustration, photographs and other image assets are not covered by the <a href="https://github.com/build-your-bike/build-your-birdy/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>; see <a href="NOTICE.md" target="_blank" rel="noopener">NOTICE.md</a>. "Birdy" is a trademark of its respective owner. This is an independent fan project and is not affiliated with or endorsed by Pacific Cycles or Riese &amp; Müller.</p>
+          <p>價格、重量及規格僅供參考，非正式報價或官方資料。</p>
+          <p class="footer-meta">授權與版權詳情：<a href="https://github.com/build-your-bike/build-your-birdy/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a> · <a href="https://github.com/build-your-bike/build-your-birdy/blob/main/NOTICE.md" target="_blank" rel="noopener">Image &amp; trademark notice</a> · <a href="https://birdy.bike/">birdy.bike</a></p>
+        </div>
+      </div>
+    </footer>
 
     <div class="summary">
       <div class="summary-in">
