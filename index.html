@@ -172,6 +172,7 @@
 
       .opt-grid { display: grid; gap: 9px; }
       .opt-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+      @media (min-width: 901px) and (max-width: 1140px) { .opt-grid.cols-3 { grid-template-columns: 1fr; } }
       @media (max-width: 560px) { .opt-grid.cols-3 { grid-template-columns: 1fr; } }
       .opt {
         text-align: left; width: 100%; min-height: 44px;
@@ -452,7 +453,7 @@
          BB / chainring centre (894,1300), seat cluster (722,888),
          head tube (1473,838)-(1507,968), fork crown (1678,1034),
          ground line y ~1665. */
-      var REAR = { x: 352, y: 1370 }, FRONT = { x: 1654, y: 1370 }, BB = { x: 894, y: 1300 };
+      var REAR = { x: 352, y: 1376 }, FRONT = { x: 1654, y: 1384 }, BB = { x: 894, y: 1300 };
 
       /* Frame mask: frame-mask.png is an alpha mask segmented from
          the photo's own frame paint (connected-component cleaned), so it
@@ -540,18 +541,40 @@
         }
         return Math.round(w + 56);
       }
-      function badgeSVG(x, y, text) {
+      function badgeSVG(x, y, text, scale) {
+        var sc = scale || 1;
         var w = badgeWidth(text);
-        return '<g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="66" rx="33" fill="#1d2126" opacity="0.92"/>' +
-          '<text x="' + (x + w / 2) + '" y="' + (y + 44) + '" text-anchor="middle" font-size="34" font-weight="700" fill="#ffffff" font-family="Archivo, \'Noto Sans TC\', sans-serif">' + esc(text) + "</text></g>";
+        var g = '<g><rect x="0" y="0" width="' + w + '" height="66" rx="33" fill="#1d2126" opacity="0.92"/>' +
+          '<text x="' + (w / 2) + '" y="44" text-anchor="middle" font-size="34" font-weight="700" fill="#ffffff" font-family="Archivo, \'Noto Sans TC\', sans-serif">' + esc(text) + "</text></g>";
+        return '<g transform="translate(' + x + "," + y + ") scale(" + sc + ')">' + g + "</g>";
       }
 
-      function partsSVG() {
+      function badgesSVG(traced) {
         var m = MODELS[state.model];
         var s = "";
+        if (traced) {
+          s += badgeSVG(32, 28, m.name + " · " + m.wheel + "″", 0.62);
+          if (state.wheelset === "colorplus") {
+            var cw = Math.round(badgeWidth("Colorplus 輪組") * 0.62);
+            s += badgeSVG(1200 - cw - 32, 845 - 66 * 0.62 - 28, "Colorplus 輪組", 0.62);
+          } else if (state.wheelset === "carbon") {
+            var kw = Math.round(badgeWidth("碳纖維輪組") * 0.62);
+            s += badgeSVG(1200 - kw - 32, 845 - 66 * 0.62 - 28, "碳纖維輪組", 0.62);
+          }
+          return s;
+        }
+        s += badgeSVG(56, 60, m.name + " · " + m.wheel + "″", 1);
+        if (state.wheelset === "colorplus") {
+          s += badgeSVG(2000 - badgeWidth("Colorplus 輪組") - 56, 1706, "Colorplus 輪組", 1);
+        } else if (state.wheelset === "carbon") {
+          s += badgeSVG(2000 - badgeWidth("碳纖維輪組") - 56, 1706, "碳纖維輪組", 1);
+        }
+        return s;
+      }
 
-        /* model tag, top-left over the empty photo corner */
-        s += badgeSVG(56, 60, m.name + " · " + m.wheel + "″");
+      function bikeOverlaysSVG() {
+        var m = MODELS[state.model];
+        var s = "";
 
         /* GV Plus gravel tyres: chunky tread overlay on the photo tyres */
         if (m.gravel) {
@@ -560,19 +583,17 @@
           });
         }
 
-        /* wheelsets: rim rings + badge over the photo wheels, no redraw */
+        /* wheelsets: rim rings over the photo wheels, no redraw */
         if (state.wheelset === "colorplus") {
           [REAR, FRONT].forEach(function (c) {
             s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="250" fill="none" stroke="#d9480f" stroke-width="13" opacity="0.95"/>';
             s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="20" fill="#d9480f"/>';
           });
-          s += badgeSVG(1402, 1706, "Colorplus 輪組");
         } else if (state.wheelset === "carbon") {
           [REAR, FRONT].forEach(function (c) {
             s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="246" fill="none" stroke="#22242a" stroke-width="72" opacity="0.90"/>';
             s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="284" fill="none" stroke="#5b6066" stroke-width="5" opacity="0.8"/>';
           });
-          s += badgeSVG(1452, 1706, "碳纖維輪組");
         }
 
         /* fenders: arcs hugging the photo tyres */
@@ -603,14 +624,16 @@
           s += '<line x1="1832" y1="978" x2="' + FRONT.x + '" y2="' + (FRONT.y - 12) + '" stroke-width="10"/></g>';
         }
 
-        /* lights: front lamp at the head tube + beam, rear lamp */
+        /* lights: handlebar front lamp + beam, rear lamp on rack or seatpost */
         if (state.accs.lights) {
-          s += '<polygon points="1612,962 1912,1028 1900,1146" fill="#ffd76a" opacity="0.14"/>';
-          s += '<rect x="1560" y="944" width="50" height="38" rx="11" fill="#ffd76a" stroke="#8a6d1f" stroke-width="3"/>';
+          s += '<polygon points="1450,418 1835,492 1820,618" fill="#ffd76a" opacity="0.16"/>';
+          s += '<rect x="1398" y="398" width="52" height="36" rx="11" fill="#ffd76a" stroke="#8a6d1f" stroke-width="3"/>';
           if (state.accs.rearRack) {
             s += '<rect x="94" y="958" width="20" height="36" rx="7" fill="#e5484d"/>';
           } else {
-            s += '<rect x="640" y="912" width="18" height="34" rx="7" fill="#e5484d" transform="rotate(-14 649 929)"/>';
+            s += '<g transform="translate(656,772) rotate(-14)">' +
+              '<rect x="6" y="-8" width="28" height="14" rx="4" fill="#26282c"/>' +
+              '<rect x="-12" y="-18" width="20" height="36" rx="7" fill="#e5484d"/></g>';
           }
         }
 
@@ -620,13 +643,13 @@
           s += '<circle cx="1678" cy="1074" r="31" fill="#d9480f"/><circle cx="1678" cy="1074" r="12" fill="#7a2a08"/>';
         }
 
-        /* bottle on the seat tube */
+        /* bottle on the seat tube (positioned clear of the chainring) */
         if (state.accs.bottle) {
-          s += '<g transform="translate(808,1064) rotate(-24)">';
-          s += '<rect x="-27" y="-80" width="54" height="152" rx="23" fill="#3f6d8e" opacity="0.96"/>';
-          s += '<rect x="-27" y="-38" width="54" height="14" fill="#ffffff" opacity="0.35"/>';
-          s += '<rect x="-16" y="-98" width="32" height="22" rx="8" fill="#24262a"/>';
-          s += '<rect x="-36" y="52" width="72" height="17" rx="8" fill="#26282c"/></g>';
+          s += '<g transform="translate(812,994) rotate(-20)">';
+          s += '<rect x="-25" y="-66" width="50" height="126" rx="21" fill="#3f6d8e" opacity="0.96"/>';
+          s += '<rect x="-25" y="-32" width="50" height="12" fill="#ffffff" opacity="0.35"/>';
+          s += '<rect x="-15" y="-82" width="30" height="20" rx="7" fill="#24262a"/>';
+          s += '<rect x="-33" y="42" width="66" height="15" rx="7" fill="#26282c"/></g>';
         }
 
         /* kickstand: BB down to the ground line */
@@ -646,8 +669,8 @@
           s += '<circle cx="432" cy="1498" r="18" fill="#d9480f" stroke="#7a2a08" stroke-width="3"/>';
         }
         if (state.parts.seatpost) {
-          s += '<line x1="716" y1="882" x2="606" y2="452" stroke="#26282c" stroke-width="37" stroke-linecap="round"/>';
-          s += '<line x1="716" y1="882" x2="606" y2="452" stroke="#6a7076" stroke-width="37" stroke-dasharray="9 15" stroke-linecap="round" opacity="0.4"/>';
+          s += '<line x1="708" y1="882" x2="594" y2="434" stroke="#222428" stroke-width="40" stroke-linecap="round"/>';
+          s += '<line x1="708" y1="882" x2="594" y2="434" stroke="#7a818a" stroke-width="26" stroke-dasharray="6 14" stroke-linecap="round" opacity="0.28"/>';
         }
         if (state.parts.clamp) {
           s += '<circle cx="722" cy="888" r="31" fill="none" stroke="#d9a441" stroke-width="10"/>';
@@ -658,12 +681,12 @@
       }
 
       function overlayInner() {
-        return partsSVG();
+        return bikeOverlaysSVG() + badgesSVG(false);
       }
-      /* Same overlay artwork, mapped into traced-SVG coordinates. */
+      /* Same bike overlays mapped into traced-SVG coordinates, plus native-coord HUD badges. */
       function tracedOverlayInner() {
         var tx = (-TR.ox * TR.s).toFixed(1), ty = (-TR.oy * TR.s).toFixed(1);
-        return '<g transform="translate(' + tx + "," + ty + ") scale(" + TR.s + ')">' + partsSVG() + "</g>";
+        return '<g transform="translate(' + tx + "," + ty + ") scale(" + TR.s + ')">' + bikeOverlaysSVG() + "</g>" + badgesSVG(true);
       }
 
       /* ---------------- totals ---------------- */
@@ -732,6 +755,9 @@
         $("viewPhoto").hidden = traced;
         $("btnViewTraced").setAttribute("aria-pressed", traced ? "true" : "false");
         $("btnViewPhoto").setAttribute("aria-pressed", traced ? "false" : "true");
+        $("stageCap").textContent = traced
+          ? "描圖版 SVG：以向量車架輪廓搭配 frame-shade.png 陰影層著色；輪組與改裝配件覆蓋層同步對齊至描圖座標。"
+          : "實物圖 + duotone 車架換色：底圖係 2000×2000 透明底原相；車架以 frame mask + duotone/luminance 換色，保留相片紋理、logo 同高光。貨架、擋泥板等配件係對齊圖面位置嘅覆蓋層。";
         var m = MODELS[state.model];
         var t = totals();
         $("stageMeta").innerHTML =
@@ -1017,7 +1043,7 @@
         return;
 
         function drawOverlays() {
-          var inner = traced ? tracedOverlayInner() : partsSVG();
+          var inner = traced ? tracedOverlayInner() : overlayInner();
           var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '">' + inner + "</svg>";
           var url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
           var img = new Image();
