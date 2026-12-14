@@ -92,6 +92,7 @@
         .stage-col { position: static; }
         header.top { padding-bottom: 10px; }
         header.top p { display: none; }
+        header.top p.top-legal { display: block; max-width: none; }
       }
       @media (max-width: 560px) {
         .summary-in { padding: 8px 12px; gap: 10px; flex-wrap: nowrap; }
@@ -172,6 +173,9 @@
 
       .opt-grid { display: grid; gap: 9px; }
       .opt-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+      .opt-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+      @media (min-width: 901px) and (max-width: 1140px) { .opt-grid.cols-2 { grid-template-columns: 1fr; } }
+      @media (max-width: 560px) { .opt-grid.cols-2 { grid-template-columns: 1fr; } }
       @media (min-width: 901px) and (max-width: 1140px) { .opt-grid.cols-3 { grid-template-columns: 1fr; } }
       @media (max-width: 560px) { .opt-grid.cols-3 { grid-template-columns: 1fr; } }
       .opt {
@@ -250,7 +254,8 @@
     #viewTraced{--frame-color:#b3272d}
 
 .frame-layer,.photo-frame-layer{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-      .top-legal { margin: 10px 0 0; font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.08em; color: var(--muted); }
+      .top-legal { margin: 10px 0 0; max-width: none; font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.08em; color: var(--muted); }
+      header.top p.top-legal { max-width: none; }
       .top-legal a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
       .footer-gh { display: inline-block; margin-top: 12px; font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.04em; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
       .site-footer { border-top: 1px solid var(--line); background: var(--panel); margin-top: 28px; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
@@ -319,7 +324,7 @@
                 <svg id="overlaySvg" viewBox="0 0 2000 2000" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
               </div>
             </div>
-            <div class="photo-cap" id="stageCap">實物圖 + duotone 車架換色：底圖係 2000×2000 透明底原相；車架以 frame mask + duotone/luminance 換色，保留相片紋理、logo 同高光。描圖版 SVG 仍可切換。貨架、擋泥板等配件係對齊圖面位置嘅覆蓋層。</div>
+            <div class="photo-cap" id="stageCap">實物圖 + duotone 車架換色：底圖係 2000×2000 透明底原相；車架以 frame mask + duotone/luminance 換色，保留相片紋理、logo 同高光。描圖版 SVG 仍可切換。底圖為 Touring 18″；後貨架、擋泥板、前貨架、燈、水壺、避震等配件以覆蓋層示意，實際外觀以實車為準。</div>
           </div>
           <div class="stage-meta" id="stageMeta"></div>
           <div class="stage-actions">
@@ -330,15 +335,15 @@
           <div class="sheet">
             <h2>配置清單</h2>
             <ul id="sheetList"></ul>
-            <p class="note">價格與重量為原型估算（USD），實際以 Pacific Cycles 及各改裝品牌官方定價為準。原型配件：Colorplus、Ridea 改裝件與 Birdy 原廠配件。預設底圖為 Touring 實物圖（可切換描圖版 SVG），R20 / EVO / GV Plus 之間以標示牌同輪胎覆蓋層區分。</p>
+            <p class="note">價格與重量為原型估算（USD），實際以 Pacific Cycles 及各改裝品牌官方定價為準。原型配件：Colorplus、Ridea 改裝件與 Birdy 原廠配件。四款型號：Touring（底圖）、R20、EVO、GV Plus；底圖為 Touring 18″，R20 / EVO / GV Plus 以同一底圖作規格示意，實際外觀以實車為準。</p>
           </div>
         </div>
 
         <div class="panel" id="panel">
           <section>
             <h2><span class="num">1</span>底車</h2>
-            <p class="hint">三款現行 Birdy：R20 公路設定、EVO 輕巧通勤、GV Plus 礫石款。預設底圖為 Touring 實物圖（可切換描圖版 SVG），底車以左上角標示牌（GV Plus 另加粗胎紋覆蓋）區分。</p>
-            <div class="opt-grid cols-3" id="modelGroup" role="radiogroup" aria-label="底車"></div>
+            <p class="hint">Touring 長途旅行（18″）、R20 公路（20″，105 11 速）、EVO 通勤（18″，Tiagra 10 速）、GV Plus 礫石（18″，SRAM X5 10 速）。底圖固定為 Touring；其他型號以標示牌及規格示意，實際外觀以實車為準。</p>
+            <div class="opt-grid cols-2" id="modelGroup" role="radiogroup" aria-label="底車"></div>
           </section>
 
           <section>
@@ -350,7 +355,7 @@
 
           <section>
             <h2><span class="num">3</span>輪組</h2>
-            <p class="hint">輪組唔重畫車輪：升級輪組以輪圈覆蓋環同標示牌貼喺圖面對應位置，輪徑跟底車走（EVO 18″、其餘 20″）。</p>
+            <p class="hint">輪組唔重畫車輪：升級輪組以輪圈覆蓋環同標示牌貼喺圖面對應位置，輪徑跟底車走（R20 20″；EVO / GV Plus / Touring 18″）。</p>
             <div class="opt-grid" id="wheelsetGroup" role="radiogroup" aria-label="輪組"></div>
           </section>
 
@@ -362,7 +367,7 @@
 
           <section>
             <h2><span class="num">5</span>實用配件</h2>
-            <p class="hint">原廠貨架、擋泥板、燈同避震升級，以半透明覆蓋層貼喺圖面正確位置，勾選出現、取消消失，可多選。</p>
+            <p class="hint">後貨架、擋泥板、前貨架、燈同避震升級，以半透明覆蓋層貼喺圖面正確位置，勾選出現、取消消失，可多選。</p>
             <div class="opt-grid" id="accGroup"></div>
           </section>
         </div>
@@ -400,9 +405,10 @@
 
       /* ---------------- data ---------------- */
       var MODELS = {
-        r20: { name: "Birdy R20", wheel: 20, gravel: false, drive: "Shimano 105 · 11 速", price: 2999, weight: 10.6, desc: "20″ 輪公路設定，105 傳動，反應快、巡航穩。" },
-        evo: { name: "Birdy EVO", wheel: 18, gravel: false, drive: "Shimano Tiagra · 10 速", price: 2399, weight: 11.5, desc: "18″ 輪輕巧通勤，摺疊體積最細，入門首選。" },
-        gv:  { name: "Birdy GV Plus", wheel: 20, gravel: true,  drive: "Shimano GRX · 12 速", price: 3299, weight: 12.3, desc: "礫石款，寬胎加長行程設定，爛路都照去。" }
+        touring: { name: "Birdy Touring", wheel: 18, gravel: false, drive: "Shimano Sora · 3×8 24 速", price: 2299, weight: 11.8, desc: "18″ 長途旅行，3×8 24 速，舒適設定。" },
+        r20: { name: "Birdy R20", wheel: 20, gravel: false, drive: "Shimano 105 · 11 速", price: 2999, weight: 10.2, desc: "20″ 公路設定，Shimano 105 11 速，Kojak 光頭胎。" },
+        evo: { name: "Birdy EVO", wheel: 18, gravel: false, drive: "Shimano Tiagra · 10 速", price: 2399, weight: 11.5, desc: "18″ 輕巧通勤，Shimano Tiagra 10 速，Kojak 胎。" },
+        gv:  { name: "Birdy GV Plus", wheel: 18, gravel: true,  drive: "SRAM X5 · 10 速", price: 2499, weight: 11.0, desc: "18″ 礫石設定，SRAM X5 10 速，越野胎。" }
       };
       var COLORS = [
         { name: "鳳凰紅", en: "Phoenix Red", hex: "#b3272d" },
@@ -434,7 +440,7 @@
       };
 
       var DEFAULTS = {
-        model: "r20", color: 0, wheelset: "std",
+        model: "touring", color: 0, wheelset: "std",
         parts: { chainring: false, pulley: false, clamp: false, seatpost: false },
         accs: { frontRack: false, rearRack: true, fenders: true, lights: false, airFork: false, bottle: false, stand: false }
       };
@@ -492,6 +498,11 @@
           if (Object.prototype.hasOwnProperty.call(dict, item)) target[item] = true;
         });
       }
+      function applyModelPreset(model) {
+        var touring = model === "touring";
+        state.accs.rearRack = touring;
+        state.accs.fenders = touring;
+      }
       function loadStateFromUrl() {
         if (typeof URLSearchParams === "undefined" || !location.search) return;
         var p = new URLSearchParams(location.search);
@@ -508,6 +519,7 @@
         if (p.has("accs")) parseKeyList(p.get("accs"), ACCS, state.accs);
         var v = p.get("view");
         if (v === "photo" || v === "traced") state.view = v;
+        if (!p.has("accs")) applyModelPreset(state.model);
       }
       function selectedKeys(map) {
         return Object.keys(map).filter(function (k) { return map[k]; });
@@ -549,11 +561,14 @@
         return '<g transform="translate(' + x + "," + y + ") scale(" + sc + ')">' + g + "</g>";
       }
 
-      function badgesSVG(traced) {
+      function modelBadgeText() {
         var m = MODELS[state.model];
+        return m.name + " · " + m.wheel + "″" + (state.model === "touring" ? "" : " · 示意");
+      }
+      function badgesSVG(traced) {
         var s = "";
         if (traced) {
-          s += badgeSVG(32, 28, m.name + " · " + m.wheel + "″", 0.62);
+          s += badgeSVG(32, 28, modelBadgeText(), 0.62);
           if (state.wheelset === "colorplus") {
             var cw = Math.round(badgeWidth("Colorplus 輪組") * 0.62);
             s += badgeSVG(1200 - cw - 32, 845 - 66 * 0.62 - 28, "Colorplus 輪組", 0.62);
@@ -563,7 +578,7 @@
           }
           return s;
         }
-        s += badgeSVG(56, 60, m.name + " · " + m.wheel + "″", 1);
+        s += badgeSVG(56, 60, modelBadgeText(), 1);
         if (state.wheelset === "colorplus") {
           s += badgeSVG(2000 - badgeWidth("Colorplus 輪組") - 56, 1706, "Colorplus 輪組", 1);
         } else if (state.wheelset === "carbon") {
@@ -573,90 +588,98 @@
       }
 
       function bikeOverlaysSVG() {
-        var m = MODELS[state.model];
         var s = "";
-
-        /* GV Plus gravel tyres: chunky tread overlay on the photo tyres */
-        if (m.gravel) {
-          [REAR, FRONT].forEach(function (c) {
-            s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="293" fill="none" stroke="#141518" stroke-width="42" stroke-dasharray="30 22" opacity="0.55"/>';
-          });
-        }
 
         /* wheelsets: rim rings over the photo wheels, no redraw */
         if (state.wheelset === "colorplus") {
           [REAR, FRONT].forEach(function (c) {
-            s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="250" fill="none" stroke="#d9480f" stroke-width="13" opacity="0.95"/>';
+            s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="229" fill="none" stroke="#d9480f" stroke-width="10" opacity="0.95"/>';
+            s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="235" fill="none" stroke="#ff8a4c" stroke-width="2" opacity="0.9"/>';
             s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="20" fill="#d9480f"/>';
           });
         } else if (state.wheelset === "carbon") {
           [REAR, FRONT].forEach(function (c) {
-            s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="246" fill="none" stroke="#22242a" stroke-width="72" opacity="0.90"/>';
-            s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="284" fill="none" stroke="#5b6066" stroke-width="5" opacity="0.8"/>';
+            s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="216" fill="none" stroke="#22242a" stroke-width="34" opacity="0.94"/>';
+            s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="234" fill="none" stroke="#6b7078" stroke-width="4" opacity="0.85"/>';
+            s += '<circle cx="' + c.x + '" cy="' + c.y + '" r="198" fill="none" stroke="#4a4f57" stroke-width="2" opacity="0.7"/>';
           });
         }
 
         /* fenders: arcs hugging the photo tyres */
         if (state.accs.fenders) {
-          s += '<g fill="none" stroke="#26282c" stroke-width="15" stroke-linecap="round" opacity="0.92">';
-          s += '<path d="' + arcPath(REAR.x, REAR.y, 338, 168, 348) + '"/>';
-          s += '<path d="' + arcPath(FRONT.x, FRONT.y, 338, 186, 20) + '"/></g>';
+          s += '<g fill="none" stroke="#26282c" stroke-width="14" stroke-linecap="round" opacity="0.92">';
+          s += '<path d="' + arcPath(REAR.x, REAR.y, 324, 168, 346) + '"/>';
+          s += '<path d="' + arcPath(FRONT.x, FRONT.y, 324, 192, 18) + '"/></g>';
           s += '<g stroke="#565b61" stroke-width="6">' +
-            '<line x1="' + REAR.x + '" y1="' + REAR.y + '" x2="' + (REAR.x - 322) + '" y2="' + (REAR.y - 92) + '"/>' +
-            '<line x1="' + FRONT.x + '" y1="' + FRONT.y + '" x2="' + (FRONT.x + 330) + '" y2="' + (FRONT.y - 108) + '"/></g>';
+            '<line x1="' + REAR.x + '" y1="' + REAR.y + '" x2="' + (REAR.x - 312) + '" y2="' + (REAR.y - 88) + '"/>' +
+            '<line x1="' + FRONT.x + '" y1="' + FRONT.y + '" x2="' + (FRONT.x + 310) + '" y2="' + (FRONT.y - 104) + '"/></g>';
         }
 
         /* rear rack: platform above the rear tyre + struts to axle / stays */
         if (state.accs.rearRack) {
           s += '<g stroke="#26282c" stroke-linecap="round" fill="none" opacity="0.94">';
-          s += '<line x1="112" y1="982" x2="592" y2="982" stroke-width="17"/>';
-          s += '<line x1="152" y1="1014" x2="552" y2="1014" stroke-width="8" opacity="0.65"/>';
-          s += '<line x1="176" y1="982" x2="' + REAR.x + '" y2="' + (REAR.y - 12) + '" stroke-width="10"/>';
-          s += '<line x1="522" y1="982" x2="648" y2="1168" stroke-width="10"/></g>';
-          s += '<circle cx="142" cy="1012" r="15" fill="#24262a"/>';
+          s += '<line x1="126" y1="996" x2="586" y2="996" stroke-width="17"/>';
+          s += '<line x1="162" y1="1024" x2="548" y2="1024" stroke-width="8" opacity="0.65"/>';
+          s += '<line x1="186" y1="996" x2="' + REAR.x + '" y2="' + (REAR.y - 12) + '" stroke-width="10"/>';
+          s += '<line x1="522" y1="996" x2="648" y2="1168" stroke-width="10"/></g>';
+          s += '<circle cx="152" cy="1024" r="15" fill="#24262a"/>';
         }
-        /* front rack: platform above the front tyre */
+        /* front rack: carrier ahead of the head tube + struts to fork crown / axle */
         if (state.accs.frontRack) {
           s += '<g stroke="#26282c" stroke-linecap="round" fill="none" opacity="0.94">';
-          s += '<line x1="1418" y1="978" x2="1902" y2="978" stroke-width="17"/>';
-          s += '<line x1="1458" y1="1010" x2="1862" y2="1010" stroke-width="8" opacity="0.65"/>';
-          s += '<line x1="1492" y1="978" x2="1546" y2="1052" stroke-width="10"/>';
-          s += '<line x1="1832" y1="978" x2="' + FRONT.x + '" y2="' + (FRONT.y - 12) + '" stroke-width="10"/></g>';
+          s += '<line x1="1620" y1="1036" x2="1938" y2="1036" stroke-width="17"/>';
+          s += '<line x1="1654" y1="1062" x2="1902" y2="1062" stroke-width="8" opacity="0.65"/>';
+          s += '<line x1="1648" y1="1036" x2="1696" y2="1068" stroke-width="10"/>';
+          s += '<line x1="1868" y1="1036" x2="' + FRONT.x + '" y2="' + (FRONT.y - 12) + '" stroke-width="10"/></g>';
         }
 
-        /* lights: handlebar front lamp + beam, rear lamp on rack or seatpost */
+        /* lights: out-front handlebar lamp + beam, rear lamp on rack or seatpost */
         if (state.accs.lights) {
-          s += '<polygon points="1450,418 1835,492 1820,618" fill="#ffd76a" opacity="0.16"/>';
-          s += '<rect x="1398" y="398" width="52" height="36" rx="11" fill="#ffd76a" stroke="#8a6d1f" stroke-width="3"/>';
+          s += '<path d="M 1474 398 L 1516 388" stroke="#26282c" stroke-width="11" stroke-linecap="round"/>';
+          s += '<g transform="translate(1532,388) rotate(10)">' +
+            '<rect x="-24" y="-13" width="42" height="26" rx="8" fill="#26282c" stroke="#141619" stroke-width="2"/>' +
+            '<rect x="-14" y="-7" width="18" height="4" rx="2" fill="#5b6066"/>' +
+            '<rect x="14" y="-11" width="10" height="22" rx="4" fill="#ffd76a" stroke="#b3871e" stroke-width="2"/>' +
+            '<rect x="17" y="-7" width="5" height="14" rx="2" fill="#fff7d6"/></g>';
           if (state.accs.rearRack) {
-            s += '<rect x="94" y="958" width="20" height="36" rx="7" fill="#e5484d"/>';
-          } else {
-            s += '<g transform="translate(656,772) rotate(-14)">' +
-              '<rect x="6" y="-8" width="28" height="14" rx="4" fill="#26282c"/>' +
-              '<rect x="-12" y="-18" width="20" height="36" rx="7" fill="#e5484d"/></g>';
+            s += '<rect x="108" y="974" width="18" height="34" rx="6" fill="#e5484d"/>';
           }
         }
 
         /* air fork upgrade: ring around the front suspension unit */
         if (state.accs.airFork) {
-          s += '<g transform="translate(1652,1000) rotate(24)"><rect x="-102" y="-30" width="204" height="60" rx="30" fill="none" stroke="#d9480f" stroke-width="11"/></g>';
-          s += '<circle cx="1678" cy="1074" r="31" fill="#d9480f"/><circle cx="1678" cy="1074" r="12" fill="#7a2a08"/>';
+          s += '<g transform="translate(1640,999) rotate(27)">' +
+            '<rect x="-58" y="-24" width="116" height="48" rx="24" fill="none" stroke="#d9480f" stroke-width="9"/>' +
+            '<circle cx="44" cy="0" r="17" fill="#d9480f"/><circle cx="44" cy="0" r="7" fill="#7a2a08"/></g>';
         }
 
-        /* bottle on the seat tube (positioned clear of the chainring) */
+        /* bottle + cage mounted on the back of the seatpost */
         if (state.accs.bottle) {
-          s += '<g transform="translate(812,994) rotate(-20)">';
-          s += '<rect x="-25" y="-66" width="50" height="126" rx="21" fill="#3f6d8e" opacity="0.96"/>';
-          s += '<rect x="-25" y="-32" width="50" height="12" fill="#ffffff" opacity="0.35"/>';
-          s += '<rect x="-15" y="-82" width="30" height="20" rx="7" fill="#24262a"/>';
-          s += '<rect x="-33" y="42" width="66" height="15" rx="7" fill="#26282c"/></g>';
+          s += '<g transform="translate(592,641) rotate(-14.6)">';
+          /* seatpost clamp collar + mounting bridge */
+          s += '<rect x="34" y="-22" width="40" height="44" rx="7" fill="#232529" stroke="#111215" stroke-width="2"/>';
+          s += '<rect x="28" y="-14" width="12" height="28" rx="3" fill="#2f3237"/>';
+          /* 750ml contoured sports bottle */
+          s += '<path d="M -28 -28 L -28 76 Q -28 89 -14 89 L 14 89 Q 28 89 28 76 L 28 -28 Q 28 -38 22 -48 Q 19 -54 24 -60 Q 26 -64 20 -70 L -20 -70 Q -26 -64 -24 -60 Q -19 -54 -22 -48 Q -28 -38 -28 -28 Z" fill="#3b6e8c" stroke="#224154" stroke-width="2.5" opacity="0.97"/>';
+          s += '<rect x="-18" y="-20" width="11" height="92" rx="5" fill="#ffffff" opacity="0.24"/>';
+          s += '<rect x="-28" y="-10" width="56" height="12" fill="#ffffff" opacity="0.28"/>';
+          s += '<rect x="-21" y="-87" width="42" height="18" rx="5" fill="#24262a"/>';
+          s += '<rect x="-8" y="-103" width="16" height="17" rx="4" fill="#d8e3ea" stroke="#24262a" stroke-width="2"/>';
+          /* bottle cage spine, bottom foot & retention arms */
+          s += '<rect x="28" y="-56" width="9" height="150" rx="4.5" fill="#232529"/>';
+          s += '<path d="M 32 90 L -16 90 Q -25 90 -25 81" fill="none" stroke="#232529" stroke-width="9" stroke-linecap="round"/>';
+          s += '<path d="M 32 -40 C 22 -40 -28 -30 -30 -4 C -31 20 -30 44 -26 54 C -22 66 18 68 32 66" fill="none" stroke="#232529" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>';
+          s += '<path d="M 31 -40 C 21 -40 -26 -30 -28 -4 C -29 20 -28 44 -24 54 C -20 65 18 67 31 65" fill="none" stroke="#5b616a" stroke-width="2.5" stroke-linecap="round" opacity="0.65"/>';
+          s += '<circle cx="32" cy="-26" r="4.5" fill="#707680"/>';
+          s += '<circle cx="32" cy="26" r="4.5" fill="#707680"/>';
+          s += '</g>';
         }
 
         /* kickstand: BB down to the ground line */
         if (state.accs.stand) {
           s += '<g stroke="#33373c" stroke-linecap="round">';
-          s += '<line x1="872" y1="1338" x2="650" y2="1646" stroke-width="17"/>';
-          s += '<line x1="618" y1="1652" x2="706" y2="1652" stroke-width="15"/></g>';
+          s += '<line x1="872" y1="1338" x2="642" y2="1676" stroke-width="17"/>';
+          s += '<line x1="608" y1="1680" x2="696" y2="1680" stroke-width="15"/></g>';
         }
 
         /* upgrade parts markers */
@@ -665,17 +688,17 @@
           s += '<circle cx="' + (BB.x + 176) + '" cy="' + BB.y + '" r="11" fill="#d9480f"/>';
         }
         if (state.parts.pulley) {
-          s += '<circle cx="398" cy="1448" r="18" fill="#d9480f" stroke="#7a2a08" stroke-width="3"/>';
-          s += '<circle cx="432" cy="1498" r="18" fill="#d9480f" stroke="#7a2a08" stroke-width="3"/>';
+          s += '<circle cx="394" cy="1464" r="16" fill="#d9480f" stroke="#7a2a08" stroke-width="3"/>';
+          s += '<circle cx="408" cy="1568" r="16" fill="#d9480f" stroke="#7a2a08" stroke-width="3"/>';
         }
         if (state.parts.seatpost) {
-          s += '<line x1="708" y1="882" x2="594" y2="434" stroke="#222428" stroke-width="40" stroke-linecap="round"/>';
-          s += '<line x1="708" y1="882" x2="594" y2="434" stroke="#7a818a" stroke-width="26" stroke-dasharray="6 14" stroke-linecap="round" opacity="0.28"/>';
+          s += '<line x1="706" y1="864" x2="594" y2="434" stroke="#222428" stroke-width="38" stroke-linecap="round"/>';
+          s += '<line x1="706" y1="864" x2="594" y2="434" stroke="#7a818a" stroke-width="24" stroke-dasharray="6 14" stroke-linecap="round" opacity="0.28"/>';
         }
         if (state.parts.clamp) {
-          s += '<circle cx="722" cy="888" r="31" fill="none" stroke="#d9a441" stroke-width="10"/>';
-          s += '<circle cx="808" cy="1064" r="10" fill="#d9a441"/>';
-          s += '<circle cx="846" cy="1158" r="10" fill="#d9a441"/>';
+          s += '<ellipse cx="708" cy="875" rx="38" ry="17" transform="rotate(-14.6 708 875)" fill="none" stroke="#d9a441" stroke-width="9"/>';
+          s += '<circle cx="630" cy="608" r="9" fill="#d9a441" stroke="#6b4e16" stroke-width="2"/>';
+          s += '<circle cx="643" cy="658" r="9" fill="#d9a441" stroke="#6b4e16" stroke-width="2"/>';
         }
         return s;
       }
@@ -757,7 +780,7 @@
         $("btnViewPhoto").setAttribute("aria-pressed", traced ? "false" : "true");
         $("stageCap").textContent = traced
           ? "描圖版 SVG：以向量車架輪廓搭配 frame-shade.png 陰影層著色；輪組與改裝配件覆蓋層同步對齊至描圖座標。"
-          : "實物圖 + duotone 車架換色：底圖係 2000×2000 透明底原相；車架以 frame mask + duotone/luminance 換色，保留相片紋理、logo 同高光。貨架、擋泥板等配件係對齊圖面位置嘅覆蓋層。";
+          : "實物圖 + duotone 車架換色：底圖係 2000×2000 透明底原相；車架以 frame mask + duotone/luminance 換色，保留相片紋理、logo 同高光。底圖為 Touring 18″；前貨架、燈、水壺、避震等配件以覆蓋層示意，實際外觀以實車為準。";
         var m = MODELS[state.model];
         var t = totals();
         $("stageMeta").innerHTML =
@@ -875,7 +898,7 @@
         var b = optButton(key, { name: m.name, desc: m.desc, price: 0 }, "");
         b.querySelector(".price").textContent = money(m.price);
         b.setAttribute("role", "radio");
-        b.addEventListener("click", function () { state.model = key; render(); });
+        b.addEventListener("click", function () { state.model = key; applyModelPreset(key); render(); });
         $("modelGroup").appendChild(b);
       });
       COLORS.forEach(function (c, i) {

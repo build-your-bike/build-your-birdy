@@ -20,6 +20,19 @@ An interactive web configurator for building your own Birdy folding bike. Pick a
 - **Responsive** — works on phones and desktops, with dark mode and reduced-motion support
 - **No build step** — plain HTML/CSS/JavaScript, no dependencies, no backend
 
+## Models
+
+The default build is a **Birdy Touring**; the transparent 18″ photo is the shared base image for all four cards. R20, EVO and GV Plus are spec presets on that base and are marked **示意** on the stage badge — their wheel size, drivetrain, weight and price are corrected, but their model-specific appearance is not yet shown. For visually exact variants, the base photo, frame mask and overlay coordinates need per-model versions.
+
+| Model | Wheel | Drive | Weight (est.) | From (USD est.) |
+|---|---|---|---|---|
+| Birdy Touring | 18″ | Shimano Sora · 3×8 24-speed | 11.8 kg | 2,299 |
+| Birdy R20 | 20″ | Shimano 105 · 11-speed | 10.2 kg | 2,999 |
+| Birdy EVO | 18″ | Shimano Tiagra · 10-speed | 11.5 kg | 2,399 |
+| Birdy GV Plus | 18″ | SRAM X5 · 10-speed | 11.0 kg | 2,499 |
+
+The base photo is a bare bike. The rear rack, fenders, front rack, lights, bottle, kickstand and upgrades are overlay layers. Choosing Touring turns the rear rack and fenders on by default; choosing another model turns those two off, and they can still be toggled manually. Prices and weights are prototype estimates, not official quotations.
+
 ## Quick start
 
 Serve the folder with any static file server (opening `index.html` via `file://` works for browsing, but PNG download needs `http://` or `https://`):
